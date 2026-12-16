@@ -133,7 +133,8 @@ flowchart TD
   - Each error is a `HostOpsError`: `NotGrantedError`, `FailedError`, `InvalidParamsError`, `TransportError` or
     `ProtocolError`. The error class gives the JSON-RPC error code, a transport error or a
     protocol error.
-  - The client has time limits for the connection, the request methods, the jobs and the runs.
+  - The client has these time limits: `CLIENT_CONNECT_TIMEOUT_S` (10 s), `CLIENT_REQUEST_TIMEOUT_S` (60 s),
+    `CLIENT_JOB_TIMEOUT_S` (7500 s) and `CLIENT_RUN_MARGIN_S` (300 s). `containers.watch` has no time limit.
 - The client has no dependencies. It does not use the code of `hostops`.
 - **Fake:** `gustaw_hostops_client.fake`: a fake client on an in-memory host state. It checks the parameters as
   the daemon does. The contract tests run the same tests against the fake and against the real client with
@@ -603,3 +604,7 @@ parent check of the path guard refuses the test folder.
 | `JOB_OUTPUT_MAX` | 1048576 | bytes | n/a (constant) | End of the job output in the result of a host job |
 | `STOP_TIMEOUT_S` | 10 | s | n/a (constant) | Wait of a stop or restart of `containers.control` before Docker kills the container |
 | `APT_LOCK_TIMEOUT_S` | 900 | s | n/a (constant) | Wait of apt for a lock of apt or `dpkg` in `packages.upgrade` and `packages.autoremove` (`DPkg::Lock::Timeout`) |
+| `CLIENT_CONNECT_TIMEOUT_S` | 10 | s | parameter of the client | Time limit of the connection to the socket |
+| `CLIENT_REQUEST_TIMEOUT_S` | 60 | s | parameter of the client | Time limit of `containers.list`, `images.list`, `containers.control` and `containers.read_file` |
+| `CLIENT_JOB_TIMEOUT_S` | 7500 | s | parameter of the client | Time limit of a host job |
+| `CLIENT_RUN_MARGIN_S` | 300 | s | parameter of the client | Time that the client adds to the timeout of `containers.run` |
