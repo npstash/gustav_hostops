@@ -275,10 +275,8 @@ of `COMPOSE_FILE_SIZE_MAX` (1 MiB).
 
 #### Deploy scripts
 
-`deploy.run_script` refuses the request in these cases:
-
-The script runs as root. Thus the method checks the folder and `deploy.sh` with the path guard and its option
-"parents". It refuses the request in these cases:
+`deploy.run_script` runs the script as root. Thus the method checks the folder and `deploy.sh` with the path guard
+and its option "parents". It refuses the request in these cases:
 
 - The folder or `deploy.sh` is a link, or `deploy.sh` is not a regular file.
 - `deploy.sh` has an owner other than the owner of the folder.
@@ -415,7 +413,7 @@ packages.autoremove: {}
 ### 8.2 Requests and responses
 
 The protocol document `hostops.openrpc.json` gives each request, result, notification and error. A stream method sends the notifications `stream.data`, then the response. `containers.watch` has no
-response, except the error `-32002`. The connection closes after a stream method.
+response, except an error (section 6.1). The connection closes after a stream method.
 
 ### 8.3 Configuration and files on the target host
 
@@ -493,11 +491,13 @@ The service unit also sets `PrivateDevices=yes`, `ProtectKernelTunables=yes`, `P
 | --- | --- | --- |
 | Python 3.12 to 3.14 (`python3`, `python3-venv`), own venv | hostops | Runtime |
 | Python 3.11 or later | client library | Runtime |
-| `peercred-rpc` | hostops | RPC server, peer identification, grants loader, audit log |
+| `peercred-rpc` | hostops | RPC server, peer identification, grants loader, path guard, audit log |
 | Docker Engine API | hostops | Operations |
 | Docker SDK for Python | hostops | Engine API |
 | PyYAML (`safe_load` only) | hostops | Compose files, configuration |
 | `systemd-run` | hostops | Transient units |
+| Docker CLI with the Compose plugin | hostops | Compose operations, in a transient unit |
+| `apt-get` | hostops | Package operations, in a transient unit |
 
 ### 9.4 Installation
 
