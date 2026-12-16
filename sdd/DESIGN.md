@@ -115,7 +115,7 @@ flowchart TD
 - **Event watcher:** sends the Docker events of a granted container to a caller of `containers.watch`. It removes
   the command line from each `exec` event. See "Events" in section 6.1.
 - **Container control:** starts, stops and restarts a granted container. A stop and a restart wait
-  `STOP_TIMEOUT_S` (10 s) before Docker kills the container. It reads a granted file from a container.
+  `STOP_TIMEOUT_S` (30 s) before Docker kills the container. It reads a granted file from a container.
 - **Path guard:** the path guard of `peercred-rpc` in the context of each request. It checks each host path that
   `hostops` reads, runs or gives to a container: no link, the file type, the owner, no write access for other
   users, and no writable mount of a container, also of a stopped one. With the option "parents", it also checks
@@ -133,7 +133,8 @@ flowchart TD
   - Each error is a `HostOpsError`: `NotGrantedError`, `FailedError`, `InvalidParamsError`, `TransportError` or
     `ProtocolError`. The error class gives the JSON-RPC error code, a transport error or a
     protocol error.
-  - The client has time limits for the connection, the request methods, the jobs and the runs.
+  - The client has these time limits: `CLIENT_CONNECT_TIMEOUT_S` (10 s), `CLIENT_REQUEST_TIMEOUT_S` (60 s),
+    `CLIENT_JOB_TIMEOUT_S` (7500 s) and `CLIENT_RUN_MARGIN_S` (300 s). `containers.watch` has no time limit.
 - The client has no dependencies. It does not use the code of `hostops`.
 - **Fake:** `gustaw_hostops_client.fake`: a fake client on an in-memory host state. It checks the parameters as
   the daemon does. The contract tests run the same tests against the fake and against the real client with
@@ -275,10 +276,8 @@ of `COMPOSE_FILE_SIZE_MAX` (1 MiB).
 
 #### Deploy scripts
 
-`deploy.run_script` refuses the request in these cases:
-
-The script runs as root. Thus the method checks the folder and `deploy.sh` with the path guard and its option
-"parents". It refuses the request in these cases:
+`deploy.run_script` runs the script as root. Thus the method checks the folder and `deploy.sh` with the path guard
+and its option "parents". It refuses the request in these cases:
 
 - The folder or `deploy.sh` is a link, or `deploy.sh` is not a regular file.
 - `deploy.sh` has an owner other than the owner of the folder.
@@ -415,7 +414,7 @@ packages.autoremove: {}
 ### 8.2 Requests and responses
 
 The protocol document `hostops.openrpc.json` gives each request, result, notification and error. A stream method sends the notifications `stream.data`, then the response. `containers.watch` has no
-response, except the error `-32002`. The connection closes after a stream method.
+response, except an error (section 6.1). The connection closes after a stream method.
 
 ### 8.3 Configuration and files on the target host
 
@@ -493,11 +492,13 @@ The service unit also sets `PrivateDevices=yes`, `ProtectKernelTunables=yes`, `P
 | --- | --- | --- |
 | Python 3.12 to 3.14 (`python3`, `python3-venv`), own venv | hostops | Runtime |
 | Python 3.11 or later | client library | Runtime |
-| `peercred-rpc` | hostops | RPC server, peer identification, grants loader, audit log |
+| `peercred-rpc` | hostops | RPC server, peer identification, grants loader, path guard, audit log |
 | Docker Engine API | hostops | Operations |
 | Docker SDK for Python | hostops | Engine API |
 | PyYAML (`safe_load` only) | hostops | Compose files, configuration |
 | `systemd-run` | hostops | Transient units |
+| Docker CLI with the Compose plugin | hostops | Compose operations, in a transient unit |
+| `apt-get` | hostops | Package operations, in a transient unit |
 
 ### 9.4 Installation
 
@@ -601,5 +602,9 @@ parent check of the path guard refuses the test folder.
 | `COMPOSE_FILE_SIZE_MAX` | 1048576 | bytes | n/a (constant) | Largest compose file or env file of `compose.update_services` |
 | `JOB_TIMEOUT_S` | 3600 | s | n/a (constant) | `RuntimeMaxSec=` of a transient unit of `hostops` |
 | `JOB_OUTPUT_MAX` | 1048576 | bytes | n/a (constant) | End of the job output in the result of a host job |
-| `STOP_TIMEOUT_S` | 10 | s | n/a (constant) | Wait of a stop or restart of `containers.control` before Docker kills the container |
+| `STOP_TIMEOUT_S` | 30 | s | n/a (constant) | Wait of a stop or restart of `containers.control` before Docker kills the container |
 | `APT_LOCK_TIMEOUT_S` | 900 | s | n/a (constant) | Wait of apt for a lock of apt or `dpkg` in `packages.upgrade` and `packages.autoremove` (`DPkg::Lock::Timeout`) |
+| `CLIENT_CONNECT_TIMEOUT_S` | 10 | s | parameter of the client | Time limit of the connection to the socket |
+| `CLIENT_REQUEST_TIMEOUT_S` | 60 | s | parameter of the client | Time limit of `containers.list`, `images.list`, `containers.control` and `containers.read_file` |
+| `CLIENT_JOB_TIMEOUT_S` | 7500 | s | parameter of the client | Time limit of a host job |
+| `CLIENT_RUN_MARGIN_S` | 300 | s | parameter of the client | Time that the client adds to the timeout of `containers.run` |
