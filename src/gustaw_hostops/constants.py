@@ -16,7 +16,7 @@ JOB_TIMEOUT_S: Final[int] = 3600                 # s: RuntimeMaxSec= of a transi
 JOB_OUTPUT_MAX: Final[int] = 1048576             # bytes: the end of the job output that the response gives
 DOCKER_TIMEOUT_S: Final[int] = 60                # s: the timeout of a Docker Engine API call that is not a stream
 STREAM_TIMEOUT_S: Final[int] = 86400             # s: the read timeout of a stream, e.g. the output of a container
-STOP_TIMEOUT_S: Final[int] = 10                  # s: the wait of a container stop before Docker kills it
+STOP_TIMEOUT_S: Final[int] = 30                  # s: the wait of a container stop before Docker kills it
 APT_LOCK_TIMEOUT_S: Final[int] = 900             # s: the wait of apt for a lock of apt or dpkg (DPkg::Lock::Timeout)
 
 # The name of the daemon: in the audit lines and in the names of the grants files.

@@ -115,7 +115,7 @@ flowchart TD
 - **Event watcher:** sends the Docker events of a granted container to a caller of `containers.watch`. It removes
   the command line from each `exec` event. See "Events" in section 6.1.
 - **Container control:** starts, stops and restarts a granted container. A stop and a restart wait
-  `STOP_TIMEOUT_S` (10 s) before Docker kills the container. It reads a granted file from a container.
+  `STOP_TIMEOUT_S` (30 s) before Docker kills the container. It reads a granted file from a container.
 - **Path guard:** the path guard of `peercred-rpc` in the context of each request. It checks each host path that
   `hostops` reads, runs or gives to a container: no link, the file type, the owner, no write access for other
   users, and no writable mount of a container, also of a stopped one. With the option "parents", it also checks
@@ -602,7 +602,7 @@ parent check of the path guard refuses the test folder.
 | `COMPOSE_FILE_SIZE_MAX` | 1048576 | bytes | n/a (constant) | Largest compose file or env file of `compose.update_services` |
 | `JOB_TIMEOUT_S` | 3600 | s | n/a (constant) | `RuntimeMaxSec=` of a transient unit of `hostops` |
 | `JOB_OUTPUT_MAX` | 1048576 | bytes | n/a (constant) | End of the job output in the result of a host job |
-| `STOP_TIMEOUT_S` | 10 | s | n/a (constant) | Wait of a stop or restart of `containers.control` before Docker kills the container |
+| `STOP_TIMEOUT_S` | 30 | s | n/a (constant) | Wait of a stop or restart of `containers.control` before Docker kills the container |
 | `APT_LOCK_TIMEOUT_S` | 900 | s | n/a (constant) | Wait of apt for a lock of apt or `dpkg` in `packages.upgrade` and `packages.autoremove` (`DPkg::Lock::Timeout`) |
 | `CLIENT_CONNECT_TIMEOUT_S` | 10 | s | parameter of the client | Time limit of the connection to the socket |
 | `CLIENT_REQUEST_TIMEOUT_S` | 60 | s | parameter of the client | Time limit of `containers.list`, `images.list`, `containers.control` and `containers.read_file` |
