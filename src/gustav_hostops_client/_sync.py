@@ -6,10 +6,10 @@ import time
 from collections.abc import Iterator, Mapping, Sequence
 from typing import BinaryIO
 
-from gustaw_hostops_client import _protocol as protocol
-from gustaw_hostops_client.errors import ProtocolError, TransportError
-from gustaw_hostops_client.interfaces import EventStream, HostOps, OutputStream
-from gustaw_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult,
+from gustav_hostops_client import _protocol as protocol
+from gustav_hostops_client.errors import ProtocolError, TransportError
+from gustav_hostops_client.interfaces import EventStream, HostOps, OutputStream
+from gustav_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult,
                                           RunSpec, StreamData, Timeouts)
 
 

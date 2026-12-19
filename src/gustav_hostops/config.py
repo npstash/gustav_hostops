@@ -1,4 +1,4 @@
-"""The configuration file of hostops, e.g. /etc/gustaw-hostops/hostops.yaml."""
+"""The configuration file of hostops, e.g. /etc/gustav-hostops/hostops.yaml."""
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 from peercred_rpc import GrantsLocation, Limits, ServerConfig, is_clean_absolute
 
-from gustaw_hostops.constants import CALLER_LABEL, DAEMON_NAME, DOCKER_URL, EXPORTS_FOLDER
+from gustav_hostops.constants import CALLER_LABEL, DAEMON_NAME, DOCKER_URL, EXPORTS_FOLDER
 
 KEYS = frozenset({"deploy_root", "grants_folder", "socket", "exports", "docker_url", "limits"})
 LIMIT_KEYS = frozenset(f.name for f in fields(Limits))

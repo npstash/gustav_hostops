@@ -7,17 +7,17 @@ from pathlib import Path
 
 from peercred_rpc import Caller, Failed, NotGranted, PathGuard, PathKind, Stream
 
-from gustaw_hostops.constants import CALLER_LABEL, RUN_CONCURRENT_MAX, RUN_CPUS_MAX, RUN_MEMORY_MAX, RUN_PIDS_MAX
-from gustaw_hostops.docker_engine import DockerEngine, EngineError, JsonObject
-from gustaw_hostops.image_exporter import ImageExporter
-from gustaw_hostops.run_request import RunRequest
+from gustav_hostops.constants import CALLER_LABEL, RUN_CONCURRENT_MAX, RUN_CPUS_MAX, RUN_MEMORY_MAX, RUN_PIDS_MAX
+from gustav_hostops.docker_engine import DockerEngine, EngineError, JsonObject
+from gustav_hostops.image_exporter import ImageExporter
+from gustav_hostops.run_request import RunRequest
 
 TMPFS_OPTIONS = "rw,nosuid,nodev"
 NANO_CPUS = RUN_CPUS_MAX * 1_000_000_000
 
 
 def caller_label(caller: Caller) -> str:
-    """The value of the label gustaw.hostops.caller: <service>@<deploy folder>."""
+    """The value of the label gustav.hostops.caller: <service>@<deploy folder>."""
     return f"{caller.service}@{caller.deploy_folder}"
 
 
@@ -74,7 +74,7 @@ STOPPED_STATES = ("exited", "dead")
 
 
 def running_of(containers: list[JsonObject], label: str) -> int:
-    """The count of the containers with the label gustaw.hostops.caller=`label` that did not stop.
+    """The count of the containers with the label gustav.hostops.caller=`label` that did not stop.
 
     A container in each other state counts: created, running, paused, restarting, removing, or an unknown state.
     """
@@ -121,7 +121,7 @@ class ContainerRunner:
                 paths.check(mount.source, kind=PathKind.FILE_OR_FOLDER, missing_ok=True, fresh=True)
 
     def remove_leftovers(self) -> int:
-        """Remove each container of a former run of hostops (label gustaw.hostops.caller)."""
+        """Remove each container of a former run of hostops (label gustav.hostops.caller)."""
         count = 0
         for container in self._engine.list_containers():
             labels = container.get("Labels")

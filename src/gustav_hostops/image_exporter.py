@@ -4,8 +4,8 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 
-from gustaw_hostops.constants import EXPORTS_FOLDER
-from gustaw_hostops.docker_engine import DockerEngine
+from gustav_hostops.constants import EXPORTS_FOLDER
+from gustav_hostops.docker_engine import DockerEngine
 
 
 class ImageExporter:

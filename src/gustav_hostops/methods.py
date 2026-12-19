@@ -13,13 +13,13 @@ from peercred_rpc import (NO_RESPONSE, CallContext, Failed, GrantEntry, GrantFor
                           JsonValue, Method, NoResponse, NotGranted, Params, RequestMethod, Stream, StreamMethod,
                           is_clean_absolute)
 
-from gustaw_hostops import host_jobs
-from gustaw_hostops.container_control import ACTIONS, NAME_PATTERN, ContainerControl
-from gustaw_hostops.container_runner import ContainerRunner, caller_label
-from gustaw_hostops.docker_engine import DockerEngine, EngineError
-from gustaw_hostops.event_watcher import EventWatcher
-from gustaw_hostops.host_jobs import HostJobRunner, JobResult
-from gustaw_hostops.run_request import (RunRequest, SourceCheck, covering_entry, parse_run_grant,
+from gustav_hostops import host_jobs
+from gustav_hostops.container_control import ACTIONS, NAME_PATTERN, ContainerControl
+from gustav_hostops.container_runner import ContainerRunner, caller_label
+from gustav_hostops.docker_engine import DockerEngine, EngineError
+from gustav_hostops.event_watcher import EventWatcher
+from gustav_hostops.host_jobs import HostJobRunner, JobResult
+from gustav_hostops.run_request import (RunRequest, SourceCheck, covering_entry, parse_run_grant,
                                         parse_run_request)
 
 ENV_KEYS = frozenset({"Env"})

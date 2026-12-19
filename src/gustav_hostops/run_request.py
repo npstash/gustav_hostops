@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from peercred_rpc import Caller, GrantEntry, InvalidGrant, InvalidParams, NotGranted, Params, is_clean_absolute
 
-from gustaw_hostops.constants import CONTAINERD_SOCKET, DOCKER_SOCKET, RUN_TIMEOUT_DEFAULT
+from gustav_hostops.constants import CONTAINERD_SOCKET, DOCKER_SOCKET, RUN_TIMEOUT_DEFAULT
 
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 REPOSITORY = re.compile(r"[a-z0-9][a-z0-9._/:-]{0,254}")

@@ -7,8 +7,8 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from gustaw_hostops_client.errors import ProtocolError, rpc_error
-from gustaw_hostops_client.values import (DockerObject, JobResult, JsonValue, PackageJobResult, RunSpec, StreamData,
+from gustav_hostops_client.errors import ProtocolError, rpc_error
+from gustav_hostops_client.values import (DockerObject, JobResult, JsonValue, PackageJobResult, RunSpec, StreamData,
                                           StreamName)
 
 LINE_MAX = 64 * 1024 * 1024     # bytes: the largest line of the daemon, e.g. containers.list of a large host

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from gustaw_hostops.config import ConfigError, parse_config
-from gustaw_hostops.constants import CALLER_LABEL, EXPORTS_FOLDER
-from gustaw_hostops.methods import METHODS
+from gustav_hostops.config import ConfigError, parse_config
+from gustav_hostops.constants import CALLER_LABEL, EXPORTS_FOLDER
+from gustav_hostops.methods import METHODS
 from peercred_rpc import Limits
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -25,10 +25,10 @@ def test_config_needs_only_the_deploy_root() -> None:
 
 
 def test_config_gives_the_socket_and_the_limits() -> None:
-    config = parse_config("deploy_root: /srv/deploy\nsocket: /run/gustaw/hostops.sock\nexports: /srv/exports\n"
+    config = parse_config("deploy_root: /srv/deploy\nsocket: /run/gustav/hostops.sock\nexports: /srv/exports\n"
                           "limits: {caller_connections_max: 4, idle_timeout_s: 30}\n")
     server = config.server_config()
-    assert server.socket_path == "/run/gustaw/hostops.sock" and config.exports == Path("/srv/exports")
+    assert server.socket_path == "/run/gustav/hostops.sock" and config.exports == Path("/srv/exports")
     assert server.limits == Limits(caller_connections_max=4, idle_timeout_s=30.0)
 
 
@@ -52,7 +52,7 @@ def test_invalid_config_is_refused(text: str) -> None:
 def test_config_with_each_key_is_valid() -> None:
     config = parse_config("deploy_root: /home/deployer/containers\n"
                           "grants_folder: '{deploy_root}/{project}/{service}'\n"
-                          "socket: /run/gustaw/hostops.sock\n"
+                          "socket: /run/gustav/hostops.sock\n"
                           "exports: /srv/exports\n"
                           "docker_url: unix:///var/run/docker.sock\n"
                           "limits:\n"
@@ -63,7 +63,7 @@ def test_config_with_each_key_is_valid() -> None:
                           "  grants_file_size_max: 2048\n")
     server = config.server_config()
     assert server.grants.folder == "{deploy_root}/{project}/{service}" and config.docker_url == "unix:///var/run/docker.sock"
-    assert server.socket_path == "/run/gustaw/hostops.sock" and config.exports == Path("/srv/exports")
+    assert server.socket_path == "/run/gustav/hostops.sock" and config.exports == Path("/srv/exports")
     assert server.limits == Limits(request_size_max=1024, connections_max=8, caller_connections_max=2,
                                    idle_timeout_s=5.0, grants_file_size_max=2048)
 
@@ -81,19 +81,19 @@ def unit(name: str) -> configparser.ConfigParser:
 
 
 def test_units_have_the_settings_of_the_design() -> None:
-    ops = unit("gustaw-hostops.service")["Service"]
-    for key, value in {"User": "root", "NoNewPrivileges": "yes", "StateDirectory": "gustaw-hostops",
+    ops = unit("gustav-hostops.service")["Service"]
+    for key, value in {"User": "root", "NoNewPrivileges": "yes", "StateDirectory": "gustav-hostops",
                        "StateDirectoryMode": "0700", "CapabilityBoundingSet": "CAP_DAC_READ_SEARCH",
                        "ProtectHome": "read-only", "ProtectSystem": "strict", "PrivateTmp": "yes",
                        "SystemCallFilter": "@system-service", "IPAddressDeny": "any", "LimitCORE": "0",
                        "RestrictAddressFamilies": "AF_UNIX"}.items():
         assert ops[key] == value, key
-    assert ops["ExecStart"].endswith("/src/main.py --config /etc/gustaw-hostops/hostops.yaml")
-    socket = unit("gustaw-hostops.socket")["Socket"]
+    assert ops["ExecStart"].endswith("/src/main.py --config /etc/gustav-hostops/hostops.yaml")
+    socket = unit("gustav-hostops.socket")["Socket"]
     assert (socket["ListenStream"], socket["SocketMode"], socket["SocketGroup"]) == \
-        ("/run/gustaw/hostops.sock", "0660", "gustaw")
-    assert (PROJECT / "systemd" / "gustaw-hostops.tmpfiles.conf").read_text().splitlines()[-1] == \
-        "d /run/gustaw 0750 root gustaw -"
+        ("/run/gustav/hostops.sock", "0660", "gustav")
+    assert (PROJECT / "systemd" / "gustav-hostops.tmpfiles.conf").read_text().splitlines()[-1] == \
+        "d /run/gustav 0750 root gustav -"
 
 
 def test_shell_scripts_have_lf_line_endings() -> None:

@@ -1,11 +1,11 @@
-# The wheel gustaw-hostops-client: only the package gustaw_hostops_client. The daemon is not in a wheel.
+# The wheel gustav-hostops-client: only the package gustav_hostops_client. The daemon is not in a wheel.
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gustaw-hostops-client"
-version = "0.0.1"
+name = "gustav-hostops-client"
+version = "0.0.2"
 description = "Client of the host operation protocol of the daemon hostops (JSON-RPC 2.0 over a Unix socket)."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,7 +13,7 @@ dependencies = []
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["gustaw_hostops_client", "gustaw_hostops_client.*"]
+include = ["gustav_hostops_client", "gustav_hostops_client.*"]
 
 [tool.setuptools.package-data]
-gustaw_hostops_client = ["py.typed"]
+gustav_hostops_client = ["py.typed"]

@@ -1,18 +1,18 @@
-# Design — gustaw_hostops
+# Design — gustav_hostops
 
 ## 1. Overview
 
-gustaw_hostops gives the gustaw service containers a limited set of host and Docker operations. A caller has no
+gustav_hostops gives the gustav service containers a limited set of host and Docker operations. A caller has no
 Docker socket and holds no secret: the kernel and Docker identify each caller.
 
-The project has the daemon `hostops` and the client library `gustaw_hostops_client`.
+The project has the daemon `hostops` and the client library `gustav_hostops_client`.
 
 ## 2. Architectural drivers
 
 - Functional requirements: the service variant has no SRS. Section 6 gives the required behaviour.
 - Quality attributes: [QAS.md](QAS.md).
 - Constraints:
-  - Serve only the gustaw services, e.g. `gustaw_agent_broker` and `gustaw_security_scanner`.
+  - Serve only the gustav services, e.g. `gustav_agent_broker` and `gustav_security_scanner`.
   - Protect against a compromised service container. The deployer is trusted and has root-equivalent access.
   - Keep `hostops` independent of its clients. It knows no service name, no job and no tool of a client.
   - Keep grants out of the compose files.
@@ -28,14 +28,14 @@ the grants files in the deploy folders, the Docker Engine, systemd and APT.
 
 ```mermaid
 flowchart TD
-    C[Service container<br/><i>gustaw_agent_broker, gustaw_security_scanner</i>] -->|host operations, JSON-RPC, Unix socket| S[gustaw_hostops<br/><i>this system</i>]
+    C[Service container<br/><i>gustav_agent_broker, gustav_security_scanner</i>] -->|host operations, JSON-RPC, Unix socket| S[gustav_hostops<br/><i>this system</i>]
     D[Deployer<br/><i>person or agent</i>] -->|deploys, writes grants files| S
     S -->|inspects, creates and controls containers, Engine API| E[Docker Engine<br/><i>external system</i>]
     S -->|starts transient units, systemd-run| Y[systemd<br/><i>external system</i>]
     S -->|upgrades packages, apt| A[APT<br/><i>external system</i>]
 ```
 
-- **Service container:** a gustaw service. It calls `hostops` through the client library.
+- **Service container:** a gustav service. It calls `hostops` through the client library.
 - **Deployer:** deploys the containers and writes the grants files through `prepare.sh`.
 - **Docker Engine:** gives the labels and mounts of the callers, and runs the containers that `hostops` creates.
 - **systemd:** runs the slow operations in transient units.
@@ -46,10 +46,10 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph C[Service container]
-        L[Client library<br/><i>Python, gustaw_hostops_client</i>]
+        L[Client library<br/><i>Python, gustav_hostops_client</i>]
     end
-    L -->|JSON-RPC 2.0, /run/gustaw/hostops.sock| H
-    subgraph S[gustaw_hostops]
+    L -->|JSON-RPC 2.0, /run/gustav/hostops.sock| H
+    subgraph S[gustav_hostops]
         H[hostops<br/><i>Python, peercred-rpc, systemd unit, root</i>]
     end
     H -->|inspects, creates, controls containers, Engine API| E[Docker Engine]
@@ -61,7 +61,7 @@ flowchart TD
 - **hostops:** identifies each caller and does the operations that the grants of the caller allow. It runs as root,
   because the operations need Docker and APT.
 - **Client library:** the typed client of each method of the protocol, blocking and with asyncio. It has no
-  dependencies. The wheel `gustaw-hostops-client` holds it. A verified fake for the tests of a client is in it.
+  dependencies. The wheel `gustav-hostops-client` holds it. A verified fake for the tests of a client is in it.
 - **Grants files:** `hostops-grants.yaml` and `hostops-grants.override.yaml` in the deploy folder of each client.
   See section 8.1.
 
@@ -94,15 +94,15 @@ flowchart TD
 - **RPC server:** the server of `peercred-rpc`. It accepts the connections on the socket of the socket unit,
   identifies each caller, reads the grants of the caller, writes the audit lines and gives each request to its
   method. Its configuration comes from the configuration file: see section 8.3. It refuses each caller container
-  with the label `gustaw.hostops.caller`. See flow 7.1.
+  with the label `gustav.hostops.caller`. See flow 7.1.
 - **Methods:** one JSON-RPC method for each operation. A method reads its parameters and checks them against one
   grant entry. Then it gives the request to its component.
 - **Container runner:** creates the containers of `containers.run`. It applies the fixed constraints of section
   6.1. It pulls a missing image of a granted repository. See flow 7.2. At the start of `hostops`, it removes each
-  container with the label `gustaw.hostops.caller`: the containers of a former run.
+  container with the label `gustav.hostops.caller`: the containers of a former run.
 - **Image exporter:** exports an image to a tar file of mode `0444` for a mount source `image:<id>`. It deletes
   the file when the container stops.
-  - The file is in the state folder of the unit, `/var/lib/gustaw-hostops/exports/`, because the Docker Engine
+  - The file is in the state folder of the unit, `/var/lib/gustav-hostops/exports/`, because the Docker Engine
     must see it. A private `/tmp` of the unit is not visible to the Docker Engine.
   - It exports each image once for each request, by its full image ID. Two mount sources with different prefixes
     of one ID get the same file.
@@ -136,7 +136,7 @@ flowchart TD
   - The client has these time limits: `CLIENT_CONNECT_TIMEOUT_S` (10 s), `CLIENT_REQUEST_TIMEOUT_S` (60 s),
     `CLIENT_JOB_TIMEOUT_S` (7500 s) and `CLIENT_RUN_MARGIN_S` (300 s). `containers.watch` has no time limit.
 - The client has no dependencies. It does not use the code of `hostops`.
-- **Fake:** `gustaw_hostops_client.fake`: a fake client on an in-memory host state. It checks the parameters as
+- **Fake:** `gustav_hostops_client.fake`: a fake client on an in-memory host state. It checks the parameters as
   the daemon does. The contract tests run the same tests against the fake and against the real client with
   `hostops`.
 
@@ -162,8 +162,8 @@ These rules apply to each method:
 
 A client service needs these settings:
 
-- Run the container as `gustaw`, with `no-new-privileges` and a read-only root file system.
-- Mount `/run/gustaw` read-only at `/run/gustaw`.
+- Run the container as `gustav`, with `no-new-privileges` and a read-only root file system.
+- Mount `/run/gustav` read-only at `/run/gustav`.
 - Open its own connection for each call. Keep the connection of a stream method open until the end of the stream.
 
 | Container | Method | Description |
@@ -194,12 +194,12 @@ The fixed constraints apply to each container that `hostops` creates. No grant a
 - Make each bind mount non-recursive. Mount each `image:` source read-only.
 - Mount each `tmpfs` path with the options `rw,nosuid,nodev`.
 - Use the entrypoint of the image.
-- Set the labels only in `hostops`. Set the label `gustaw.hostops.caller` to `<service>@<deploy folder>` of the
+- Set the labels only in `hostops`. Set the label `gustav.hostops.caller` to `<service>@<deploy folder>` of the
   caller. Use it to count the containers of a caller and to remove the containers after a restart of `hostops`.
 - Limit the memory to `RUN_MEMORY_MAX` (2 GiB) without swap. Limit the CPUs to `RUN_CPUS_MAX` (2 CPUs).
 - Limit the process count to `RUN_PIDS_MAX` (256).
 - Limit the containers of a caller to `RUN_CONCURRENT_MAX` (1). The Docker Engine counts them: each container
-  with the label `gustaw.hostops.caller=<caller>` that did not stop. A lock for each caller keeps two requests of
+  with the label `gustav.hostops.caller=<caller>` that did not stop. A lock for each caller keeps two requests of
   one caller from both passing the count.
 - Use the log driver `none`. The output goes to the caller only through the attach to the container.
 - Copy no proxy configuration of the Docker client of root into the container.
@@ -214,7 +214,7 @@ The fixed constraints apply to each container that `hostops` creates. No grant a
   - if the real path of the Docker socket or of the containerd socket is not in `/run`.
 
   A non-recursive bind of `/` does not show the separate mounts below it. Thus it does not show the sockets and
-  `/run/gustaw` in the tmpfs `/run`.
+  `/run/gustav` in the tmpfs `/run`.
 - Check each host mount source with the path guard. Refuse a source that is a link, that is not a file or a
   folder, or that a user other than its owner can write. Refuse it if a container can write it, or a parent of
   it, through a mount. Such a container can put a link in place of the source after the check, before Docker
@@ -222,7 +222,7 @@ The fixed constraints apply to each container that `hostops` creates. No grant a
   mounts from the Docker Engine, not from the cache of the server. Do the check, the creation and the start under
   one lock of `hostops`.
 
-A container that `hostops` creates has the label `gustaw.hostops.caller`. Thus it cannot call `hostops` (flow 7.1).
+A container that `hostops` creates has the label `gustav.hostops.caller`. Thus it cannot call `hostops` (flow 7.1).
 
 Read each `containers.run` grant entry as "can run any code with this image, user, network and mounts". A client
 can give any arguments to the image.
@@ -255,7 +255,7 @@ writes this file when an installed package needs a reboot. The method never rebo
 #### Compose projects
 
 `compose.update_services` finds the folder and the compose files of a project in the labels of its containers.
-It ignores each container with the label `gustaw.hostops.caller`: the image of such a container can give compose
+It ignores each container with the label `gustav.hostops.caller`: the image of such a container can give compose
 labels. The containers of the project must agree on the folder and the files.
 
 The method refuses the request in these cases:
@@ -307,7 +307,7 @@ and its option "parents". It refuses the request in these cases:
 `peercred-rpc` identifies the caller of each connection and reads its grants. `hostops` gives it these values:
 
 - The daemon name `hostops`: the grants files are `hostops-grants.yaml` and `hostops-grants.override.yaml`.
-- The refused label `gustaw.hostops.caller`: a container that `hostops` created cannot call `hostops`.
+- The refused label `gustav.hostops.caller`: a container that `hostops` created cannot call `hostops`.
 - The deploy root and the pattern of the grants folder from the configuration file. The default pattern is the
   compose working folder of the caller.
 - A method with the grant form "flag" for `containers.list`, `images.list`, `packages.upgrade` and
@@ -418,15 +418,15 @@ response, except an error (section 6.1). The connection closes after a stream me
 
 ### 8.3 Configuration and files on the target host
 
-The configuration file `/etc/gustaw-hostops/hostops.yaml` is a YAML mapping with these keys. Other keys are errors.
+The configuration file `/etc/gustav-hostops/hostops.yaml` is a YAML mapping with these keys. Other keys are errors.
 The option `--config` of the daemon gives another file.
 
 | Key | Required | Default | Meaning |
 | --- | --- | --- | --- |
 | `deploy_root` | yes | none | The grants folder of each caller must be in this folder: the deploy root of the deployer, e.g. `/home/<deployer>/containers`. An absolute normalized path. |
 | `grants_folder` | no | `{deploy_folder}` | The pattern of the grants folder of a caller. Fields: `{deploy_root}`, `{deploy_folder}`, `{project}`, `{service}`. `peercred-rpc` defines them. |
-| `socket` | no | none | An absolute normalized path binds a new socket, e.g. `/run/gustaw/hostops.sock`. Without it, the daemon takes the socket of the socket unit. |
-| `exports` | no | `/var/lib/gustaw-hostops/exports` | The folder of the image tar files of `containers.run`. The Docker Engine must see it. An absolute normalized path. |
+| `socket` | no | none | An absolute normalized path binds a new socket, e.g. `/run/gustav/hostops.sock`. Without it, the daemon takes the socket of the socket unit. |
+| `exports` | no | `/var/lib/gustav-hostops/exports` | The folder of the image tar files of `containers.run`. The Docker Engine must see it. An absolute normalized path. |
 | `docker_url` | no | `unix:///run/docker.sock` | The Docker Engine API. |
 | `limits` | no | each limit has its default | The limits of the server: a mapping with the keys below. Each key is optional. |
 | `limits.request_size_max` | no | `REQUEST_SIZE_MAX` (65536 bytes) | Section 12. |
@@ -437,19 +437,19 @@ The option `--config` of the daemon gives another file.
 
 | Path | Owner, mode | Content |
 | --- | --- | --- |
-| `/opt/gustaw-hostops/` | root, not writable by others | Code (`src/`), `requirements.txt`, `packaging/create-user.sh` and venv (`.venv/`) of the daemon. Readable by all users, so that a host scan covers it. |
-| User and group `gustaw` | system user, locked password, home `0750` | The user of the client containers and the group of the socket. `packaging/create-user.sh` makes them. It stops if `gustaw` is in the group `docker`, `sudo` or `admin`. The package owns them. |
-| `/etc/gustaw-hostops/hostops.yaml` | root | The configuration. |
-| `/usr/lib/systemd/system/gustaw-hostops.service`, `gustaw-hostops.socket` | root | The units. |
-| `/usr/lib/tmpfiles.d/gustaw-hostops.conf` | root | The tmpfiles entry of `/run/gustaw`. A file of the same name in `/etc/tmpfiles.d/` replaces it. |
-| `/run/gustaw/` | root:gustaw, `0750` | The folder of the sockets of the gustaw host daemons. This project owns it. Other daemons put their sockets into it through their configuration. The socket `hostops.sock` has mode `0660` and group `gustaw`. |
-| `/var/lib/gustaw-hostops/exports/` | root, `0700` | The image tar files of `containers.run`. |
+| `/opt/gustav-hostops/` | root, not writable by others | Code (`src/`), `requirements.txt`, `packaging/create-user.sh` and venv (`.venv/`) of the daemon. Readable by all users, so that a host scan covers it. |
+| User and group `gustav` | system user, locked password, home `0750` | The user of the client containers and the group of the socket. `packaging/create-user.sh` makes them. It stops if `gustav` is in the group `docker`, `sudo` or `admin`. The package owns them. |
+| `/etc/gustav-hostops/hostops.yaml` | root | The configuration. |
+| `/usr/lib/systemd/system/gustav-hostops.service`, `gustav-hostops.socket` | root | The units. |
+| `/usr/lib/tmpfiles.d/gustav-hostops.conf` | root | The tmpfiles entry of `/run/gustav`. A file of the same name in `/etc/tmpfiles.d/` replaces it. |
+| `/run/gustav/` | root:gustav, `0750` | The folder of the sockets of the gustav host daemons. This project owns it. Other daemons put their sockets into it through their configuration. The socket `hostops.sock` has mode `0660` and group `gustav`. |
+| `/var/lib/gustav-hostops/exports/` | root, `0700` | The image tar files of `containers.run`. |
 | `<deploy folder>/hostops-grants*.yaml` | deployer | The grants of a client. |
 
 ### 8.4 Audit line
 
 `peercred-rpc` writes one journald line for each request: `AUDIT <JSON object>` on stdout of the daemon. Read the
-lines with `journalctl -u gustaw-hostops.service | grep AUDIT`. The
+lines with `journalctl -u gustav-hostops.service | grep AUDIT`. The
 object has the keys `time`, `daemon`, `op`, `caller`, `details` and `result`. `hostops` adds these details:
 
 - the power arguments and the free arguments that are not secret;
@@ -474,8 +474,8 @@ The line never contains an `env` value.
 
 | Unit | User | Main settings |
 | --- | --- | --- |
-| `gustaw-hostops.service` | root | `CapabilityBoundingSet=CAP_DAC_READ_SEARCH`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ProtectHome=read-only`, `StateDirectory=gustaw-hostops` with mode `0700`, `PrivateTmp=yes`, `SystemCallFilter=@system-service`, `IPAddressDeny=any`, `LimitCORE=0`. The slow operations run in transient units without this hardening. |
-| `gustaw-hostops.socket` | — | Makes the socket `/run/gustaw/hostops.sock`: `SocketMode=0660`, `SocketGroup=gustaw`. The socket stays when the daemon restarts. |
+| `gustav-hostops.service` | root | `CapabilityBoundingSet=CAP_DAC_READ_SEARCH`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ProtectHome=read-only`, `StateDirectory=gustav-hostops` with mode `0700`, `PrivateTmp=yes`, `SystemCallFilter=@system-service`, `IPAddressDeny=any`, `LimitCORE=0`. The slow operations run in transient units without this hardening. |
+| `gustav-hostops.socket` | — | Makes the socket `/run/gustav/hostops.sock`: `SocketMode=0660`, `SocketGroup=gustav`. The socket stays when the daemon restarts. |
 
 The service unit also sets `PrivateDevices=yes`, `ProtectKernelTunables=yes`, `ProtectKernelModules=yes`,
 `ProtectKernelLogs=yes`, `ProtectControlGroups=yes`, `ProtectClock=yes`, `ProtectHostname=yes`,
@@ -484,7 +484,7 @@ The service unit also sets `PrivateDevices=yes`, `ProtectKernelTunables=yes`, `P
 
 - `CAP_DAC_READ_SEARCH` lets `hostops` read the grants files, the compose files, the env files and `deploy.sh` of
   other users. `ProtectHome=read-only` lets it see them.
-- The containers mount `/run/gustaw` read-only. A read-only mount does not prevent a connection to a socket.
+- The containers mount `/run/gustav` read-only. A read-only mount does not prevent a connection to a socket.
 
 ### 9.3 Dependencies
 
@@ -502,16 +502,16 @@ The service unit also sets `PrivateDevices=yes`, `ProtectKernelTunables=yes`, `P
 
 ### 9.4 Installation
 
-The apt package `gustaw-hostops` installs `hostops`. `packaging/build-deb.sh` builds it, and the workflow
+The apt package `gustav-hostops` installs `hostops`. `packaging/build-deb.sh` builds it, and the workflow
 `release-deb.yml` publishes it. The package has the architecture `all` and needs `python3` (3.12 to 3.14),
 `python3-venv`, `systemd` and `docker.io` or `docker-ce`. Section 8.3 gives its files.
 
 | Maintainer script | Action |
 | --- | --- |
-| `postinst configure` | Makes `/opt/gustaw-hostops/.venv` with `python3 -m venv`. Makes it again if its Python version is not the version of `python3`. Installs `requirements.txt` with pip; a pip failure stops the postinst. Runs `create-user.sh` and `systemd-tmpfiles --create`. If systemd runs: `systemctl daemon-reload`. Then, if `/etc/gustaw-hostops/hostops.yaml` exists, enables and restarts the socket unit and the service unit; a failed restart gives a warning. Else it prints the steps of the configuration. |
-| `prerm remove` | Stops and disables the units. Deletes the `__pycache__` folders in `/opt/gustaw-hostops/src/`. |
-| `postrm remove` | Deletes `/opt/gustaw-hostops/.venv` and the empty folders of `/opt/gustaw-hostops/`. |
-| `postrm purge` | Also deletes `/var/lib/gustaw-hostops/`. The configuration in `/etc/gustaw-hostops/` and the user `gustaw` stay. |
+| `postinst configure` | Makes `/opt/gustav-hostops/.venv` with `python3 -m venv`. Makes it again if its Python version is not the version of `python3`. Installs `requirements.txt` with pip; a pip failure stops the postinst. Runs `create-user.sh` and `systemd-tmpfiles --create`. If systemd runs: `systemctl daemon-reload`. Then, if `/etc/gustav-hostops/hostops.yaml` exists, enables and restarts the socket unit and the service unit; a failed restart gives a warning. Else it prints the steps of the configuration. |
+| `prerm remove` | Stops and disables the units. Deletes the `__pycache__` folders in `/opt/gustav-hostops/src/`. |
+| `postrm remove` | Deletes `/opt/gustav-hostops/.venv` and the empty folders of `/opt/gustav-hostops/`. |
+| `postrm purge` | Also deletes `/var/lib/gustav-hostops/`. The configuration in `/etc/gustav-hostops/` and the user `gustav` stay. |
 
 The postinst does not write the configuration: only the administrator gives `deploy_root`. Without systemd, e.g.
 in a container, the postinst does not use `systemctl`.
@@ -527,23 +527,23 @@ Install the daemon on the target host with these steps:
    ```bash
    echo 'deb [trusted=yes] https://npstash.github.io/apt stable main' | sudo tee /etc/apt/sources.list.d/npstash.list
    sudo apt update
-   sudo apt install gustaw-hostops
+   sudo apt install gustav-hostops
    ```
 
-2. Write `/etc/gustaw-hostops/hostops.yaml` with the keys of section 8.3. Give the deploy root of the deployer in
+2. Write `/etc/gustav-hostops/hostops.yaml` with the keys of section 8.3. Give the deploy root of the deployer in
    `deploy_root`.
-3. Enable and start the units: `sudo systemctl enable --now gustaw-hostops.socket gustaw-hostops.service`.
-4. Check the daemon with `systemctl status gustaw-hostops.service`.
+3. Enable and start the units: `sudo systemctl enable --now gustav-hostops.socket gustav-hostops.service`.
+4. Check the daemon with `systemctl status gustav-hostops.service`.
 
-The client library is the wheel `gustaw-hostops-client` of `pyproject.toml`. A client project pins the wheel by the
+The client library is the wheel `gustav-hostops-client` of `pyproject.toml`. A client project pins the wheel by the
 URL of its GitHub release in its `requirements.txt`.
 
 Each tag starts a release workflow. The releases are immutable.
 
 | Tag | Workflow | Release files |
 | --- | --- | --- |
-| `gustaw-hostops-vX.Y.Z` | `release-deb.yml` | `gustaw-hostops_X.Y.Z_all.deb`, `SHA256SUMS` |
-| `gustaw-hostops-client-vX.Y.Z` | `release-client.yml` | `gustaw_hostops_client-X.Y.Z-py3-none-any.whl`, `SHA256SUMS` |
+| `gustav-hostops-vX.Y.Z` | `release-deb.yml` | `gustav-hostops_X.Y.Z_all.deb`, `SHA256SUMS` |
+| `gustav-hostops-client-vX.Y.Z` | `release-client.yml` | `gustav_hostops_client-X.Y.Z-py3-none-any.whl`, `SHA256SUMS` |
 
 - The version of the tag must be the version of `packaging/VERSION` or of `pyproject.toml`.
 - Each workflow runs the tests on Python 3.12 and 3.14 first.
@@ -578,7 +578,7 @@ parent check of the path guard refuses the test folder.
   - `hostops` logs no warning about `root_bind_unsafe` at its start: `/run` is a separate mount in its unit, and
     the sockets are in `/run`.
   - `apt-get update` waits for the lock of the package lists with `DPkg::Lock::Timeout`.
-  - A host scan as `gustaw` finds almost the same packages as a scan as root (STP M-03).
+  - A host scan as `gustav` finds almost the same packages as a scan as root (STP M-03).
 - Known limits:
   - The checks of the owner and the write bits do not read POSIX ACLs. An ACL can give write access to another
     user. Do not set ACLs on the deploy folders, the grants files, the compose files, the env files and

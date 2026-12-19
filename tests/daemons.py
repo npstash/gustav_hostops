@@ -16,13 +16,13 @@ from dataclasses import replace
 from pathlib import Path
 
 from fakes import CALLER_ID, AuditLines, FakeDockerEngine, FakeJobs
-from gustaw_hostops.config import HostopsConfig
-from gustaw_hostops.container_runner import ContainerRunner
-from gustaw_hostops.host_jobs import HostJobRunner
-from gustaw_hostops.image_exporter import ImageExporter
-from gustaw_hostops.methods import HostOperations, hostops_methods
-from gustaw_hostops.run_request import SourceCheck
-from gustaw_hostops_client import AsyncHostOps, HostOps, async_hostops_client, hostops_client
+from gustav_hostops.config import HostopsConfig
+from gustav_hostops.container_runner import ContainerRunner
+from gustav_hostops.host_jobs import HostJobRunner
+from gustav_hostops.image_exporter import ImageExporter
+from gustav_hostops.methods import HostOperations, hostops_methods
+from gustav_hostops.run_request import SourceCheck
+from gustav_hostops_client import AsyncHostOps, HostOps, async_hostops_client, hostops_client
 from peercred_rpc import Caller, ContainerMount, ServerBuilder
 
 SOCKET = "hostops.sock"

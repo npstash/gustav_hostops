@@ -12,7 +12,7 @@ FAKES = {
     "getent": """
 case "$1" in
   group) [ -f "$STATE/group" ] ;;
-  passwd) [ -f "$STATE/user" ] && echo "gustaw:x:999:999::$STATE/home:/bin/bash" ;;
+  passwd) [ -f "$STATE/user" ] && echo "gustav:x:999:999::$STATE/home:/bin/bash" ;;
 esac
 """,
     "groupadd": 'touch "$STATE/group"\n',
@@ -22,7 +22,7 @@ esac
 [ -f "$STATE/user" ] || exit 1
 case "$1" in
   -u) echo 999 ;;
-  -nG) echo "gustaw $(cat "$STATE/groups" 2>/dev/null)" ;;
+  -nG) echo "gustav $(cat "$STATE/groups" 2>/dev/null)" ;;
 esac
 """,
     "install": 'mkdir -p "${@: -1}"\n',
@@ -48,22 +48,22 @@ def test_user_and_group_are_made_once(tmp_path: Path) -> None:
     result = run_script(tmp_path)
     assert result.returncode == 0, result.stderr
     made = calls(tmp_path)
-    assert "groupadd --system gustaw" in made
-    assert "useradd --system --gid gustaw --create-home --shell /bin/bash gustaw" in made
-    assert "usermod --lock gustaw" in made
+    assert "groupadd --system gustav" in made
+    assert "useradd --system --gid gustav --create-home --shell /bin/bash gustav" in made
+    assert "usermod --lock gustav" in made
     assert (tmp_path / "home").stat().st_mode & 0o777 == 0o750
     (tmp_path / "calls").unlink()
     assert run_script(tmp_path).returncode == 0                  # a second run makes nothing new
     again = calls(tmp_path)
     assert not [c for c in again if c.startswith(("groupadd", "useradd"))]
-    assert "usermod --lock gustaw" in again
+    assert "usermod --lock gustav" in again
 
 
 def test_missing_home_is_made(tmp_path: Path) -> None:
     (tmp_path / "group").touch()
     (tmp_path / "user").touch()
     assert run_script(tmp_path).returncode == 0
-    assert "install -d -m 0750 -o gustaw -g gustaw " + str(tmp_path / "home") in calls(tmp_path)
+    assert "install -d -m 0750 -o gustav -g gustav " + str(tmp_path / "home") in calls(tmp_path)
     assert (tmp_path / "home").stat().st_mode & 0o777 == 0o750
 
 

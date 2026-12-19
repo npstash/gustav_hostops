@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Make the system user gustaw and its group, if they do not exist. The postinst of the apt package runs it as root.
+# Make the system user gustav and its group, if they do not exist. The postinst of the apt package runs it as root.
 #   create-user.sh
 # The user has a home folder of mode 0750 and a locked password. The script stops with an error if the user is
 # in the group docker, sudo or admin. Run it again: it changes nothing that is correct.
 set -euo pipefail
 
-USER_NAME=gustaw
+USER_NAME=gustav
 
 die() { echo "error: $*" >&2; exit 1; }
 

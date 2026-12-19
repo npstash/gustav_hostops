@@ -6,10 +6,10 @@ The log of the decisions that change the design. Write one line for each decisio
 
 - 20261124-01 Nestor d58fa602720b Build one project with two host daemons, vaultkeeper and hostops
 - 20261124-02 Nestor d58fa602720b Run each daemon as a host systemd unit, not as a container
-- 20261124-03 Nestor d58fa602720b Serve only the gustaw services agent_broker, claude_server and security_scanner
+- 20261124-03 Nestor d58fa602720b Serve only the gustav services agent_broker, claude_server and security_scanner
 - 20261124-04 Nestor 53d83b28ab0c Implement the daemons in Python and reuse credstore for the vault access
 - 20261124-05 Nestor c73cb944d8c5 Protect against compromised service containers and trust the deployer as root-equivalent
-- 20261125-01 Nestor c73cb944d8c5 Run the gustaw service containers as the system user gustaw
+- 20261125-01 Nestor c73cb944d8c5 Run the gustav service containers as the system user gustav
 - 20261125-02 Nestor c73cb944d8c5 Identify a caller by the compose labels of its container and require a read-only rootfs
 - 20261125-03 Nestor c73cb944d8c5 Keep the approval of host changes in the client, not in hostops
 - 20261125-04 Nestor c73cb944d8c5 Give container events through the hostops operation watch-containers
@@ -21,7 +21,7 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261125-10 Nestor c73cb944d8c5 Never run a container as root through hostops
 - 20261126-01 Nestor c73cb944d8c5 Apply fixed constraints to each container of run-container, also no host network
 - 20261126-02 Nestor c73cb944d8c5 Grant run-container images by repository and pull a missing image
-- 20261126-03 Nestor c73cb944d8c5 Use one socket for each daemon in /run/gustaw with the group gustaw
+- 20261126-03 Nestor c73cb944d8c5 Use one socket for each daemon in /run/gustav with the group gustav
 - 20261126-04 Nestor c73cb944d8c5 Read the vault clones of the deployer through read-only bind mounts
 - 20261126-05 Nestor c73cb944d8c5 Extend the credstore Store with optional parameters instead of a second implementation
 - 20261126-06 Nestor c73cb944d8c5 Grant credentials for each pair of vault and system
@@ -37,9 +37,9 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261126-16 Nestor c73cb944d8c5 Install the code into a root-owned folder with install.sh
 - 20261126-17 Nestor c73cb944d8c5 Give vaultkeeper a separate key and passphrase in each vault
 - 20261126-18 Nestor c73cb944d8c5 Migrate one service at a time and unenrol its old clone key after the switch
-- 20261126-19 Nestor c73cb944d8c5 Mount the folder /run/gustaw read-only into the client containers
+- 20261126-19 Nestor c73cb944d8c5 Mount the folder /run/gustav read-only into the client containers
 - 20261126-20 Nestor c73cb944d8c5 Make the daemon sockets with systemd socket units and answer with JSON lines that give the same error for each refusal
-- 20261126-21 Nestor c73cb944d8c5 Refuse run-container mount sources that contain the Docker socket, the containerd socket or /run/gustaw
+- 20261126-21 Nestor c73cb944d8c5 Refuse run-container mount sources that contain the Docker socket, the containerd socket or /run/gustav
 - 20261126-22 Nestor c73cb944d8c5 Name the systemd credential of a vaultkeeper key in its credstore provider line
 - 20261126-23 Nestor c73cb944d8c5 Give only vaultkeeper a configuration file and keep the hostops limits as constants in its code
 - 20261127-01 Nestor b8f05caf7b31 Show vaultkeeper only the deploy root of the deployer under /home, at its real path, with ProtectHome=tmpfs
@@ -57,11 +57,11 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261129-01 Nestor a28e814c49ce The recipient of vaultkeeper is vaultkeeper-<short host name> in each vault, and one systemd credential credstore.<recipient> holds its key passphrase for each vault
 - 20261129-02 Nestor a28e814c49ce install.sh enrols vaultkeeper with the enrol command of the vault tool, run in-process with --provider systemd-creds, then sets mode 0644 on the key file and gives the new files to the owner of the vault clone
 - 20261129-03 Nestor a28e814c49ce The drop-in has exactly one LoadCredentialEncrypted=credstore.<recipient>:/etc/credstore.encrypted/credstore.<recipient>.cred
-- 20261209-01 Nestor 0c386663ab62 Split the host operation daemon with its history from the combined project into the repository gustaw_hostops; the decisions about vaultkeeper, the vaults, credstore, the enrolment and install.sh do not apply to this project
+- 20261209-01 Nestor 0c386663ab62 Split the host operation daemon with its history from the combined project into the repository gustav_hostops; the decisions about vaultkeeper, the vaults, credstore, the enrolment and install.sh do not apply to this project
 - 20261209-02 Nestor 0c386663ab62 Use JSON-RPC 2.0 over the Unix socket as hostops.openrpc.json defines it, with one method for each operation, the grants keyed by the method name, the notification stream.data and the errors -32001, -32002 and -32602, in place of the JSON lines protocol with op names
 - 20261209-03 Nestor 0c386663ab62 Use the library peercred-rpc for the socket server, the peer identification, the grants loader, the audit log and the host path checks, and keep no other implementation of them in hostops
-- 20261209-04 Nestor 0c386663ab62 Name the daemon package gustaw_hostops and the apt package gustaw-hostops in /opt/gustaw-hostops, and give the client the package gustaw_hostops_client in the wheel gustaw-hostops-client without dependencies, with a blocking API, an asyncio API and a verified fake
-- 20261209-05 Nestor 0c386663ab62 Read the configuration of hostops from /etc/gustaw-hostops/hostops.yaml with a required deploy_root and optional grants folder pattern, socket, exports folder, Docker URL and server limits, and keep the fixed constraints of containers.run as constants
+- 20261209-04 Nestor 0c386663ab62 Name the daemon package gustav_hostops and the apt package gustav-hostops in /opt/gustav-hostops, and give the client the package gustav_hostops_client in the wheel gustav-hostops-client without dependencies, with a blocking API, an asyncio API and a verified fake
+- 20261209-05 Nestor 0c386663ab62 Read the configuration of hostops from /etc/gustav-hostops/hostops.yaml with a required deploy_root and optional grants folder pattern, socket, exports folder, Docker URL and server limits, and keep the fixed constraints of containers.run as constants
 - 20261209-06 Nestor 0c386663ab62 Check the parameters strictly as hostops.openrpc.json defines them: user is <uid>:<gid>, each unknown parameter including labels is invalid, and containers.watch takes exactly one container
-- 20261209-07 Nestor 0c386663ab62 The package gustaw-hostops owns the folder /run/gustaw and the system user and group gustaw, and its postinst makes the user with packaging/create-user.sh
+- 20261209-07 Nestor 0c386663ab62 The package gustav-hostops owns the folder /run/gustav and the system user and group gustav, and its postinst makes the user with packaging/create-user.sh
 - 20261209-08 Nestor 0c386663ab62 Check the folder and deploy.sh of deploy.run_script and the compose files and env files of compose.update_services with the path guard of peercred-rpc and all their parent folders up to /, and check the host mount sources of containers.run with the path guard and missing sources allowed

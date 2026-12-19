@@ -6,7 +6,7 @@ import threading
 
 from peercred_rpc import ClientClosed, Failed, Stream
 
-from gustaw_hostops.docker_engine import DockerEngine, EngineError
+from gustav_hostops.docker_engine import DockerEngine, EngineError
 
 
 EXEC_PREFIX = "exec_"

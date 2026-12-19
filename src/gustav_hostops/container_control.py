@@ -6,8 +6,8 @@ import tarfile
 
 from peercred_rpc import Failed
 
-from gustaw_hostops.constants import READ_FILE_SIZE_MAX, STOP_TIMEOUT_S
-from gustaw_hostops.docker_engine import DockerEngine
+from gustav_hostops.constants import READ_FILE_SIZE_MAX, STOP_TIMEOUT_S
+from gustav_hostops.docker_engine import DockerEngine
 
 NAME_PATTERN = r"[A-Za-z0-9][A-Za-z0-9_.-]*"
 ACTIONS = ("start", "stop", "restart")

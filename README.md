@@ -1,6 +1,6 @@
-# gustaw_hostops
+# gustav_hostops
 
-The host operation daemon `hostops` of the gustaw services, and its typed client library `gustaw_hostops_client`.
+The host operation daemon `hostops` of the gustav services, and its typed client library `gustav_hostops_client`.
 `hostops` does host and Docker operations for service containers that have no Docker socket. The kernel and Docker
 identify each caller. A caller holds no secret.
 

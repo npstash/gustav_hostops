@@ -9,9 +9,9 @@ import re
 from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from gustaw_hostops_client.errors import FailedError, InvalidParamsError, NotGrantedError
-from gustaw_hostops_client.interfaces import AsyncEventStream, AsyncHostOps, AsyncOutputStream, EventStream, HostOps, OutputStream
-from gustaw_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult, RunSpec,
+from gustav_hostops_client.errors import FailedError, InvalidParamsError, NotGrantedError
+from gustav_hostops_client.interfaces import AsyncEventStream, AsyncHostOps, AsyncOutputStream, EventStream, HostOps, OutputStream
+from gustav_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult, RunSpec,
                                           StreamData)
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")

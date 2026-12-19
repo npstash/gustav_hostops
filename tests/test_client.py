@@ -15,7 +15,7 @@ import pytest
 
 from daemons import Daemon, hostops
 from fakes import FakeDockerEngine, FakeJobs, write_grants
-from gustaw_hostops_client import (FailedError, InvalidParamsError, Mount, NotGrantedError,
+from gustav_hostops_client import (FailedError, InvalidParamsError, Mount, NotGrantedError,
                                    PackageJobResult, ProtocolError, RunOutput, RunSpec, StreamData, Timeouts,
                                    TransportError, async_hostops_client, hostops_client)
 
@@ -251,10 +251,10 @@ def test_async_unreachable_socket(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
 
 def test_client_imports_only_the_standard_library() -> None:
-    """The wheel gustaw-hostops-client has no dependencies: no daemon code, no peercred-rpc, no third-party package."""
+    """The wheel gustav-hostops-client has no dependencies: no daemon code, no peercred-rpc, no third-party package."""
     allowed = {"__future__", "abc", "asyncio", "base64", "binascii", "collections", "dataclasses", "json",
-               "posixpath", "re", "socket", "time", "types", "typing", "gustaw_hostops_client"}
-    for path in sorted((PROJECT / "src" / "gustaw_hostops_client").glob("*.py")):
+               "posixpath", "re", "socket", "time", "types", "typing", "gustav_hostops_client"}
+    for path in sorted((PROJECT / "src" / "gustav_hostops_client").glob("*.py")):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else \

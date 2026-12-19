@@ -14,8 +14,8 @@ import pytest
 
 from daemons import Daemon, caller_of, error_code, hostops, writable
 from fakes import OTHER_ID, FakeDockerEngine, FakeJobs, compose_labels, write_grants
-from gustaw_hostops import host_jobs
-from gustaw_hostops.constants import CALLER_LABEL, COMPOSE_FILES_LABEL, COMPOSE_PROJECT_LABEL
+from gustav_hostops import host_jobs
+from gustav_hostops.constants import CALLER_LABEL, COMPOSE_FILES_LABEL, COMPOSE_PROJECT_LABEL
 from peercred_rpc import ContainerMount
 
 APP_ID = "a" * 64
@@ -248,7 +248,7 @@ def test_autoremove_packages(tmp_path: Path) -> None:
         assert response[-1]["result"] == {"exit_code": 100, "output": "done\n", "reboot_required": False}
         command = daemon.jobs.commands[0]
         end = command.index("--")
-        assert command[0] == "systemd-run" and any(a.startswith("--unit=gustaw-hostops-packages-autoremove-")
+        assert command[0] == "systemd-run" and any(a.startswith("--unit=gustav-hostops-packages-autoremove-")
                                                    for a in command[:end])
         assert "--setenv=DEBIAN_FRONTEND=noninteractive" in command[:end]
         assert command[end + 1:] == ["apt-get", "autoremove", "--purge", "-y", "-o", "DPkg::Lock::Timeout=900",

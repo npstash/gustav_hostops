@@ -5,10 +5,10 @@ import asyncio
 import time
 from collections.abc import AsyncIterator, Mapping, Sequence
 
-from gustaw_hostops_client import _protocol as protocol
-from gustaw_hostops_client.errors import ProtocolError, TransportError
-from gustaw_hostops_client.interfaces import AsyncEventStream, AsyncHostOps, AsyncOutputStream
-from gustaw_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult,
+from gustav_hostops_client import _protocol as protocol
+from gustav_hostops_client.errors import ProtocolError, TransportError
+from gustav_hostops_client.interfaces import AsyncEventStream, AsyncHostOps, AsyncOutputStream
+from gustav_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult,
                                           RunSpec, StreamData, Timeouts)
 
 

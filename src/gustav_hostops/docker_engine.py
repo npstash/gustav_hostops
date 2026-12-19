@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from gustaw_hostops.constants import DOCKER_TIMEOUT_S, DOCKER_URL, STREAM_TIMEOUT_S
+from gustav_hostops.constants import DOCKER_TIMEOUT_S, DOCKER_URL, STREAM_TIMEOUT_S
 
 JsonObject = dict[str, object]
 

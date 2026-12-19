@@ -14,10 +14,10 @@ from pathlib import Path
 import yaml
 from peercred_rpc import Failed, NotGranted, PathGuard, PathKind, is_clean_absolute
 
-from gustaw_hostops.constants import (APT_LOCK_TIMEOUT_S, CALLER_LABEL, COMPOSE_FILE_SIZE_MAX, COMPOSE_FILES_LABEL,
+from gustav_hostops.constants import (APT_LOCK_TIMEOUT_S, CALLER_LABEL, COMPOSE_FILE_SIZE_MAX, COMPOSE_FILES_LABEL,
                                       COMPOSE_FOLDER_LABEL, COMPOSE_PROJECT_LABEL, JOB_OUTPUT_MAX, JOB_TIMEOUT_S,
                                       REBOOT_REQUIRED_FILE)
-from gustaw_hostops.docker_engine import DockerEngine, EngineError
+from gustav_hostops.docker_engine import DockerEngine, EngineError
 
 PACKAGE = r"[a-z0-9][a-z0-9+.-]+"                     # a Debian package name (Debian Policy 5.6.1)
 PROJECT = r"[a-z0-9][a-z0-9_-]*"                      # a compose project name
@@ -61,7 +61,7 @@ class HostJobRunner:
         """The systemd-run command line of a job."""
         if not JOB_NAME.fullmatch(name):
             raise ValueError(f"job name {name!r} is not valid")
-        argv = ["systemd-run", f"--unit=gustaw-hostops-{name}-{uuid.uuid4().hex[:12]}", "--wait", "--pipe",
+        argv = ["systemd-run", f"--unit=gustav-hostops-{name}-{uuid.uuid4().hex[:12]}", "--wait", "--pipe",
                 "--collect", "--quiet", "--service-type=exec", f"--property=RuntimeMaxSec={JOB_TIMEOUT_S}"]
         if working_directory is not None:
             argv.append(f"--working-directory={working_directory}")

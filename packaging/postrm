@@ -1,9 +1,9 @@
 #!/bin/sh
-# postrm of gustaw-hostops: delete the venv; at purge also delete the state folder.
-# The configuration in /etc/gustaw-hostops and the user gustaw stay.
+# postrm of gustav-hostops: delete the venv; at purge also delete the state folder.
+# The configuration in /etc/gustav-hostops and the user gustav stay.
 set -e
 
-ROOT=/opt/gustaw-hostops
+ROOT=/opt/gustav-hostops
 
 case "$1" in
     remove|purge)
@@ -14,7 +14,7 @@ case "$1" in
         fi
         if [ "$1" = purge ]; then
             # The image tar files of containers.run (StateDirectory of the service unit).
-            rm -rf /var/lib/gustaw-hostops
+            rm -rf /var/lib/gustav-hostops
         fi
         if [ -d /run/systemd/system ]; then
             systemctl daemon-reload || true

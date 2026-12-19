@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Iterator, Sequence
 from types import TracebackType
 
-from gustaw_hostops_client.values import (ContainerAction, DockerObject, JobResult, PackageJobResult, RunOutput, RunSpec,
+from gustav_hostops_client.values import (ContainerAction, DockerObject, JobResult, PackageJobResult, RunOutput, RunSpec,
                                           StreamData)
 
 

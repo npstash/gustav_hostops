@@ -8,7 +8,7 @@ import pytest
 
 from daemons import hostops
 from fakes import FakeDockerEngine, write_grants
-from gustaw_hostops_client import Mount, NotGrantedError, RunSpec
+from gustav_hostops_client import Mount, NotGrantedError, RunSpec
 
 GRANTS = """\
 containers.run:

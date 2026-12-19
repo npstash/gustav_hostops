@@ -1,8 +1,8 @@
 #!/bin/sh
-# prerm of gustaw-hostops: stop and disable the units, and delete the bytecode caches in the code folder.
+# prerm of gustav-hostops: stop and disable the units, and delete the bytecode caches in the code folder.
 set -e
 
-UNITS="gustaw-hostops.service gustaw-hostops.socket"
+UNITS="gustav-hostops.service gustav-hostops.socket"
 
 case "$1" in
     remove)
@@ -13,7 +13,7 @@ case "$1" in
             systemctl disable $UNITS >/dev/null 2>&1 || true
         fi
         # A Python process that runs the code as root can write __pycache__ folders. dpkg does not remove them.
-        find /opt/gustaw-hostops/src -depth -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+        find /opt/gustav-hostops/src -depth -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
         ;;
     upgrade|deconfigure|failed-upgrade) ;;
     *) echo "prerm called with an unknown argument: $1" >&2; exit 1 ;;

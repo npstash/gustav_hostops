@@ -23,15 +23,15 @@ APT_LOCK_TIMEOUT_S: Final[int] = 900             # s: the wait of apt for a lock
 DAEMON_NAME: Final[str] = "hostops"
 
 # Paths on the target host.
-CONFIG_FILE: Final[Path] = Path("/etc/gustaw-hostops/hostops.yaml")
-EXPORTS_FOLDER: Final[Path] = Path("/var/lib/gustaw-hostops/exports")
+CONFIG_FILE: Final[Path] = Path("/etc/gustav-hostops/hostops.yaml")
+EXPORTS_FOLDER: Final[Path] = Path("/var/lib/gustav-hostops/exports")
 DOCKER_SOCKET: Final[str] = "/run/docker.sock"
 DOCKER_URL: Final[str] = "unix://" + DOCKER_SOCKET
 CONTAINERD_SOCKET: Final[str] = "/run/containerd/containerd.sock"
 REBOOT_REQUIRED_FILE: Final[Path] = Path("/run/reboot-required")   # apt writes it when a package needs a reboot
 
 # Labels.
-CALLER_LABEL: Final[str] = "gustaw.hostops.caller"
+CALLER_LABEL: Final[str] = "gustav.hostops.caller"
 COMPOSE_FOLDER_LABEL: Final[str] = "com.docker.compose.project.working_dir"
 COMPOSE_SERVICE_LABEL: Final[str] = "com.docker.compose.service"
 COMPOSE_PROJECT_LABEL: Final[str] = "com.docker.compose.project"

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 PROJECT = Path(__file__).resolve().parent.parent
-PACKAGE = "gustaw-hostops"
+PACKAGE = "gustav-hostops"
 VERSION = (PROJECT / "packaging" / "VERSION").read_text().strip()
 OPT = f"/opt/{PACKAGE}"
 
@@ -48,14 +48,14 @@ def contents(deb: Path) -> dict[str, tuple[str, str]]:
 
 def expected_files() -> set[str]:
     code = {f"{OPT}/src/{path.relative_to(PROJECT / 'src')}"
-            for path in (PROJECT / "src" / "gustaw_hostops").rglob("*.py") if "__pycache__" not in path.parts}
+            for path in (PROJECT / "src" / "gustav_hostops").rglob("*.py") if "__pycache__" not in path.parts}
     return code | {
         f"{OPT}/src/main.py",
         f"{OPT}/requirements.txt",
         f"{OPT}/packaging/create-user.sh",
-        "/usr/lib/systemd/system/gustaw-hostops.service",
-        "/usr/lib/systemd/system/gustaw-hostops.socket",
-        "/usr/lib/tmpfiles.d/gustaw-hostops.conf",
+        "/usr/lib/systemd/system/gustav-hostops.service",
+        "/usr/lib/systemd/system/gustav-hostops.socket",
+        "/usr/lib/tmpfiles.d/gustav-hostops.conf",
         f"/usr/share/doc/{PACKAGE}/copyright",
     }
 
@@ -81,7 +81,7 @@ def test_files_modes_and_owners(deb: Path) -> None:
         else:
             assert mode == "-rw-r--r--", path
     assert not [path for path in entries if path.startswith("/etc")]          # the configuration is not in the package
-    unit = (PROJECT / "systemd" / "gustaw-hostops.service").read_text()
+    unit = (PROJECT / "systemd" / "gustav-hostops.service").read_text()
     assert f"ExecStart={OPT}/.venv/bin/python {OPT}/src/main.py " in unit     # the unit starts the installed code
 
 
@@ -96,14 +96,14 @@ def test_maintainer_scripts(scripts: Path) -> None:
                  'rm -rf "$VENV"',
                  '"$VENV/bin/python" -m pip install --no-input --disable-pip-version-check -r "$ROOT/requirements.txt"',
                  '"$ROOT/packaging/create-user.sh"',
-                 "systemd-tmpfiles --create /usr/lib/tmpfiles.d/gustaw-hostops.conf",
+                 "systemd-tmpfiles --create /usr/lib/tmpfiles.d/gustav-hostops.conf",
                  "if [ ! -d /run/systemd/system ]; then",
                  "systemctl daemon-reload",
                  'if [ -f "$CONFIG" ]; then',
                  "systemctl enable $UNITS",
                  "systemctl restart $UNITS"):
         assert line in postinst, line
-    assert "CONFIG=/etc/gustaw-hostops/hostops.yaml" in postinst
+    assert "CONFIG=/etc/gustav-hostops/hostops.yaml" in postinst
     # The steps without a configuration name the documentation of the keys; the script never writes a deploy root.
     assert "Write $CONFIG with the keys of section 8.3" in postinst and "example" not in postinst
     assert "deploy_root:" not in postinst
@@ -112,9 +112,9 @@ def test_maintainer_scripts(scripts: Path) -> None:
         postinst.index("create-user.sh") < postinst.index("systemd-tmpfiles")
     prerm = (scripts / "prerm").read_text()
     assert "systemctl stop $UNITS" in prerm and "systemctl disable $UNITS" in prerm
-    assert 'UNITS="gustaw-hostops.service gustaw-hostops.socket"' in prerm
+    assert 'UNITS="gustav-hostops.service gustav-hostops.socket"' in prerm
     postrm = (scripts / "postrm").read_text()
-    assert 'rm -rf "$ROOT/.venv"' in postrm and "rm -rf /var/lib/gustaw-hostops" in postrm
+    assert 'rm -rf "$ROOT/.venv"' in postrm and "rm -rf /var/lib/gustav-hostops" in postrm
     assert 'if [ "$1" = purge ]; then' in postrm
     commands = [line for line in postrm.splitlines() if not line.lstrip().startswith("#")]
     assert not [line for line in commands if "/etc" in line]                  # purge keeps the configuration

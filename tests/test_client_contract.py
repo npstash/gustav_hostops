@@ -1,6 +1,6 @@
 """The contract suite of the client: the same behaviour of the real client with hostops and of the verified fake.
 
-A client project uses the fake gustaw_hostops_client.fake in its own tests. This suite verifies the fake.
+A client project uses the fake gustav_hostops_client.fake in its own tests. This suite verifies the fake.
 """
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ import pytest
 
 from daemons import Daemon, hostops
 from fakes import FakeDockerEngine, FakeJobs, write_grants
-from gustaw_hostops_client import (AsyncHostOps, FailedError, HostOps, InvalidParamsError, JobResult, JsonValue,
+from gustav_hostops_client import (AsyncHostOps, FailedError, HostOps, InvalidParamsError, JobResult, JsonValue,
                                    NotGrantedError, PackageJobResult, RunOutput, RunSpec, StreamData)
-from gustaw_hostops_client.fake import FakeHost, async_fake_hostops, fake_hostops
+from gustav_hostops_client.fake import FakeHost, async_fake_hostops, fake_hostops
 
 APP_ID = "a" * 64
 GRANTS = """\

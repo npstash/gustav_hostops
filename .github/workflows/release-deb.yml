@@ -1,12 +1,12 @@
 name: Release deb
 
-# A tag gustaw-hostops-vX.Y.Z builds the apt package gustaw-hostops and attaches it to a GitHub release.
+# A tag gustav-hostops-vX.Y.Z builds the apt package gustav-hostops and attaches it to a GitHub release.
 # The tests run first on each supported Python. The tag version must equal packaging/VERSION.
 # The release is immutable: the job creates it only after the install test in each Ubuntu container passed.
 
 on:
   push:
-    tags: ['gustaw-hostops-v*']
+    tags: ['gustav-hostops-v*']
 
 permissions:
   contents: write
@@ -35,7 +35,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="$(tr -d '[:space:]' < packaging/VERSION)"
-          if [ "$TAG" != "gustaw-hostops-v$version" ]; then
+          if [ "$TAG" != "gustav-hostops-v$version" ]; then
             echo "The tag $TAG does not match the version $version of packaging/VERSION." >&2
             exit 1
           fi
@@ -65,28 +65,28 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ./dist/gustaw-hostops_*_all.deb
+          apt-get install -y --no-install-recommends ./dist/gustav-hostops_*_all.deb
       - name: Check the installation
         run: |
           set -eux
-          getent passwd gustaw
-          getent group gustaw
-          test "$(stat -c '%U:%G %a' /run/gustaw)" = "root:gustaw 750"
-          PYTHONPATH=/opt/gustaw-hostops/src /opt/gustaw-hostops/.venv/bin/python -c 'import gustaw_hostops'
-          PYTHONPATH=/opt/gustaw-hostops/src /opt/gustaw-hostops/.venv/bin/python -c 'import gustaw_hostops.daemon'
-          /opt/gustaw-hostops/.venv/bin/python /opt/gustaw-hostops/src/main.py --help
+          getent passwd gustav
+          getent group gustav
+          test "$(stat -c '%U:%G %a' /run/gustav)" = "root:gustav 750"
+          PYTHONPATH=/opt/gustav-hostops/src /opt/gustav-hostops/.venv/bin/python -c 'import gustav_hostops'
+          PYTHONPATH=/opt/gustav-hostops/src /opt/gustav-hostops/.venv/bin/python -c 'import gustav_hostops.daemon'
+          /opt/gustav-hostops/.venv/bin/python /opt/gustav-hostops/src/main.py --help
           # Without a configuration the units stay disabled.
-          test ! -e /etc/systemd/system/sockets.target.wants/gustaw-hostops.socket
-          test -z "$(find /opt/gustaw-hostops -path /opt/gustaw-hostops/.venv -prune -o -perm /022 -print)"
+          test ! -e /etc/systemd/system/sockets.target.wants/gustav-hostops.socket
+          test -z "$(find /opt/gustav-hostops -path /opt/gustav-hostops/.venv -prune -o -perm /022 -print)"
       - name: Purge the package
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
           set -eux
-          apt-get purge -y gustaw-hostops
-          test ! -e /opt/gustaw-hostops
-          test ! -e /usr/lib/systemd/system/gustaw-hostops.service
-          getent passwd gustaw
+          apt-get purge -y gustav-hostops
+          test ! -e /opt/gustav-hostops
+          test ! -e /usr/lib/systemd/system/gustav-hostops.service
+          getent passwd gustav
 
   release:
     needs: install-test
