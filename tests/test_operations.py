@@ -227,6 +227,15 @@ def test_upgrade_script_runs_update_before_the_upgrade(tmp_path: Path) -> None:
     assert log.read_text().splitlines() == ["-o DPkg::Lock::Timeout=900 update"]
 
 
+@pytest.mark.parametrize("name", ["", "a b", "deploy.service", "Deploy", "a/b", "--property=User=x"])
+def test_job_name_is_checked(name: str) -> None:
+    """A job name gets into the unit name of systemd-run: only a-z, 0-9 and - are valid."""
+    runner = host_jobs.HostJobRunner()
+    with pytest.raises(ValueError):
+        runner.command(name=name, command=["true"])
+    assert runner.command(name="deploy", command=["true"])[1].startswith("--unit=gustav-hostops-deploy-")
+
+
 @pytest.mark.parametrize("method, packages", [("packages.upgrade", ["vim"]), ("packages.autoremove", None)])
 def test_package_jobs_report_the_reboot_marker(tmp_path: Path, method: str, packages: list[str] | None) -> None:
     params: dict[str, object] = {} if packages is None else {"packages": packages}
