@@ -553,7 +553,7 @@ Each tag starts a release workflow. The releases are immutable.
 ### 9.5 Test phases
 
 `./run.sh test` makes the venv `.venv/`, installs the dependencies and runs the static analysis and the automatic
-tests.
+tests. It measures the line coverage of `src/` and writes the detailed report into `.local_assets/coverage/`.
 
 | Phase | Folder or tool |
 | --- | --- |
