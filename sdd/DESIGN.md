@@ -33,7 +33,7 @@
 - **ADRs:** none
 
 A caller gives no identity and no secret in a request. The RPC server of `peercred-rpc` identifies the caller of each
-connection from facts that the caller cannot change. `hostops` has no other implementation of the identification.
+connection from facts of the kernel and of the Docker Engine. `hostops` has no other implementation of the identification.
 
 ```mermaid
 sequenceDiagram
@@ -381,15 +381,16 @@ sequenceDiagram
     participant J as journald
     C->>H: connect, then send a request
     H->>E: inspect the container of the caller (AC-01)
+    H->>H: check the parameters
     H->>G: read the grants files of the caller
-    H->>H: check the parameters, then one grant entry of the method
+    H->>H: check one grant entry of the method
     alt the request is allowed
         H->>H: do the request
         H->>J: audit line with the result
         H-->>C: result, or the error -32002
     else the request is refused
         H->>J: audit line with the reason
-        H-->>C: error -32001
+        H-->>C: error -32001, or -32602 for a parameter that is not valid
     end
 ```
 
