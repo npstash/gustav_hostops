@@ -9,7 +9,7 @@
 - **DC-01** — The operations need Docker and APT. Thus `hostops` runs as root.
 - **DC-02** — The Docker Engine must see the tar file of an image mount. A private `/tmp` of the unit is not visible to
   the Docker Engine.
-- **DC-03** — The installation of the runtime dependencies needs access to github.com and pypi.org.
+- **DC-03** — pip in the postinst installs the runtime dependencies. It needs access to github.com and pypi.org.
 
 ### 1.2 Constraint map
 
@@ -76,6 +76,7 @@ flowchart TD
     S -->|inspects, creates and controls containers, Engine API| E[Docker Engine<br/><i>external system</i>]
     S -->|starts transient units, systemd-run| Y[systemd<br/><i>external system</i>]
     Y -->|runs apt-get in a transient unit| A[APT<br/><i>external system</i>]
+    class D,G,Y,A external
 ```
 
 - **Service container:** a gustav service. It calls `hostops` through the client library.
@@ -102,10 +103,11 @@ flowchart TD
     H -->|audit lines| J[(journald)]
 ```
 
-- **hostops:** identifies each caller and does the operations that the grants of the caller allow. It runs as root,
-  because the operations need Docker and APT.
+- **hostops:** identifies each caller and does the operations that the grants of the caller allow. It runs as root: see DC-01.
+  Its code is Python, in `src/gustav_hostops/`, with the start file `src/main.py`.
 - **Client library:** the typed client of each method of the protocol, blocking and with asyncio. It has no
   dependencies. The wheel `gustav-hostops-client` holds it. A verified fake for the tests of a client is in it.
+  Its code is Python, in `src/gustav_hostops_client/`.
 - **Grants files:** `hostops-grants.yaml` and `hostops-grants.override.yaml` in the deploy folder of each client.
   See section 8.1.
 
@@ -146,8 +148,7 @@ flowchart TD
   container with the label `gustav.hostops.caller`: the containers of a former run.
 - **Image exporter:** exports an image to a tar file of mode `0444` for a mount source `image:<id>`. It deletes
   the file when the container stops.
-  - The file is in the state folder of the unit, `/var/lib/gustav-hostops/exports/`, because the Docker Engine
-    must see it. A private `/tmp` of the unit is not visible to the Docker Engine.
+  - The file is in the state folder of the unit, `/var/lib/gustav-hostops/exports/`: see DC-02.
   - It exports each image once for each request, by its full image ID. Two mount sources with different prefixes
     of one ID get the same file.
   - At the start of `hostops`, it deletes each tar file of a former run.
@@ -370,7 +371,7 @@ and its option "parents". It refuses the request in these cases:
 
 ### KF-01 — Request of a caller
 
-- **Story or requirements:** none
+- **Story, requirements or operations:** `containers.list`, `images.list`, `containers.watch`, `containers.control`, `containers.run`, `containers.read_file`, `compose.update_services`, `deploy.run_script`, `packages.upgrade`, `packages.autoremove`
 
 ```mermaid
 sequenceDiagram
@@ -396,7 +397,7 @@ sequenceDiagram
 
 ### KF-02 — containers.run
 
-- **Story or requirements:** none
+- **Story, requirements or operations:** `containers.run`
 
 ```mermaid
 sequenceDiagram
@@ -442,7 +443,7 @@ mounts. Then it does these steps under its locks:
 
 ### KF-03 — Host job
 
-- **Story or requirements:** none
+- **Story, requirements or operations:** `compose.update_services`, `deploy.run_script`, `packages.upgrade`, `packages.autoremove`
 
 The flow of `compose.update_services`, `deploy.run_script`, `packages.upgrade` and `packages.autoremove`. The diagram
 shows `packages.upgrade`.
@@ -464,7 +465,7 @@ sequenceDiagram
 
 ### KF-04 — Grant change
 
-- **Story or requirements:** none
+- **Story, requirements or operations:** none
 
 ```mermaid
 sequenceDiagram
@@ -534,7 +535,7 @@ The option `--config` of the daemon gives another file.
 | `deploy_root` | yes | none | The grants folder of each caller must be in this folder: the deploy root of the deployer, e.g. `/home/<deployer>/containers`. An absolute normalized path. |
 | `grants_folder` | no | `{deploy_folder}` | The pattern of the grants folder of a caller. Fields: `{deploy_root}`, `{deploy_folder}`, `{project}`, `{service}`. `peercred-rpc` defines them. |
 | `socket` | no | none | An absolute normalized path binds a new socket, e.g. `/run/gustav/hostops.sock`. Without it, the daemon takes the socket of the socket unit. |
-| `exports` | no | `/var/lib/gustav-hostops/exports` | The folder of the image tar files of `containers.run`. The Docker Engine must see it. An absolute normalized path. |
+| `exports` | no | `/var/lib/gustav-hostops/exports` | The folder of the image tar files of `containers.run`. See DC-02. An absolute normalized path. |
 | `docker_url` | no | `unix:///run/docker.sock` | The Docker Engine API. |
 | `limits` | no | each limit has its default | The limits of the server: a mapping with the keys below. Each key is optional. |
 | `limits.request_size_max` | no | `REQUEST_SIZE_MAX` (65536 bytes) | Section 11. |
@@ -624,8 +625,7 @@ The apt package `gustav-hostops` installs `hostops`. `packaging/build-deb.sh` bu
 The postinst does not write the configuration: only the administrator gives `deploy_root`. Without systemd, e.g.
 in a container, the postinst does not use `systemctl`.
 
-- `requirements.txt` pins the wheel of `peercred-rpc` by the URL of its GitHub release. pip in the postinst needs
-  access to github.com and pypi.org.
+- `requirements.txt` pins the wheel of `peercred-rpc` by the URL of its GitHub release. See DC-03.
 - `packaging/build-deb.sh [OUT_DIR]` builds the package without root. The default `OUT_DIR` is `dist/`.
 
 Install the daemon on the target host with these steps:

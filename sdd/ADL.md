@@ -2,8 +2,6 @@
 
 **SDD template version:** 2
 
-The log of the decisions that change the design. Write one line for each decision. The AI agent adds the lines.
-
 ## Log
 
 - 20261124-01 Nestor d58fa602720b Build one project with two host daemons, vaultkeeper and hostops
