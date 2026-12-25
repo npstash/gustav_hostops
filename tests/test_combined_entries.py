@@ -1,4 +1,4 @@
-"""QAS-001: combined grant entries. hostops with a fake Docker API creates no container for them."""
+"""Component test of containers.run: one single grant entry covers a request, entries never combine."""
 from __future__ import annotations
 
 import itertools
