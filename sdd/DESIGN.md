@@ -667,7 +667,7 @@ tests. It measures the line coverage of `src/` and writes the detailed report in
 | --- | --- |
 | Static analysis | mypy on `src/`, `tests/` and `conftest.py` |
 | Unit and component tests | `tests/` |
-| QAS tests | `tests/qas/` |
+| QAS tests | None: the project has no automatic test of a scenario |
 | Manual tests | No folder: a person does them |
 
 A test with the marks `target` and `target_safe_parents` needs a test folder with safe parents: no link, no

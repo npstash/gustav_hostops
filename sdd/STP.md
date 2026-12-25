@@ -103,7 +103,7 @@ of the path guard. `conftest.py` skips it in a clone below an unsafe parent, e.g
 | `tests/test_client_contract.py::test_watch` | Runs with the real client and with the fake. Expects the two events in order. | Client |
 | `tests/test_client_contract.py::test_jobs` | Runs with the real client and with the fake. Expects the apt result, `InvalidParamsError` for an empty package list, and `NotGrantedError` for the methods without a grant. | Client |
 | `tests/test_client_contract.py::test_async` | Runs the asyncio client and the asyncio fake. Expects the same list, file, run, event, error and job results. | Client |
-| `tests/qas/test_combined_entries.py::test_no_container_for_arguments_of_different_entries` | Runs hostops with a fake Docker API and calls it through the client. Sends each combination of image, network and mount from different entries. Expects `NotGrantedError` and 0 create calls. Expects a container for the arguments of each single entry. | `containers.run` |
+| `tests/test_combined_entries.py::test_no_container_for_arguments_of_different_entries` | Runs hostops with a fake Docker API and calls it through the client. Sends each combination of image, network and mount from different entries. Expects `NotGrantedError` and 0 create calls. Expects a container for the arguments of each single entry. | `containers.run` |
 
 ## 3. Functional tests
 
