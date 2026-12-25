@@ -1,25 +1,67 @@
 # Design — gustav_hostops
 
-## 1. Overview
+**SDD template version:** 2
 
-gustav_hostops gives the gustav service containers a limited set of host and Docker operations. A caller has no
-Docker socket and holds no secret: the kernel and Docker identify each caller.
+## 1. Constraints
 
-The project has the daemon `hostops` and the client library `gustav_hostops_client`.
+### 1.1 Design constraints
 
-## 2. Architectural drivers
+- **DC-01** — The operations need Docker and APT. Thus `hostops` runs as root.
+- **DC-02** — The Docker Engine must see the tar file of an image mount. A private `/tmp` of the unit is not visible to
+  the Docker Engine.
+- **DC-03** — The installation of the runtime dependencies needs access to github.com and pypi.org.
 
-- Functional requirements: the service variant has no SRS. Section 6 gives the required behaviour.
-- Quality attributes: [QAS.md](QAS.md).
-- Constraints:
-  - Serve only the gustav services, e.g. `gustav_agent_broker` and `gustav_security_scanner`.
-  - Protect against a compromised service container. The deployer is trusted and has root-equivalent access.
-  - Keep `hostops` independent of its clients. It knows no service name, no job and no tool of a client.
-  - Keep grants out of the compose files.
-  - A grant change takes effect with a normal deploy. It needs no install step.
-  - Use Python. Use the library `peercred-rpc` for the server part.
-  - Run the daemon as a host systemd unit, not as a container.
-  - Implement the server and the client from the protocol document `hostops.openrpc.json` only.
+### 1.2 Constraint map
+
+| Constraint | DESIGN items |
+| --- | --- |
+| C-01 | 3, 6.1, 8.3 |
+| C-02 | 8.1, KF-04 |
+| C-03 | 5.1, 9.3 |
+| C-04 | 9.2, 9.4 |
+| C-05 | 6.1, 8.2 |
+| DC-01 | 4, 9.2 |
+| DC-02 | 5.1, 8.3 |
+| DC-03 | 9.4 |
+
+## 2. Architecture choices
+
+### AC-01 — Caller identification by the kernel and the Docker Engine
+
+- **Scenarios:** QAS-003
+- **Requirements:** none
+- **ADRs:** none
+
+A caller gives no identity and no secret in a request. The RPC server of `peercred-rpc` identifies the caller of each
+connection from facts that the caller cannot change. `hostops` has no other implementation of the identification.
+
+```mermaid
+sequenceDiagram
+    participant C as Client library
+    participant H as hostops
+    participant E as Docker Engine
+    C->>H: connect to the socket
+    H->>H: get the process, the UID and the GID of the peer from the kernel
+    H->>H: get the container of the process from its cgroup
+    H->>E: inspect the container
+    E-->>H: state, user, security options, labels
+    H->>H: refuse the caller, or take the service and the deploy folder from the compose labels
+    C->>H: request
+    H-->>C: response, or the error -32001 for a refused caller
+```
+
+The RPC server refuses the caller in these cases:
+
+- The peer process has the UID 0 or the GID 0.
+- The peer process is not in a Docker container, e.g. a host process.
+- The container does not run, or its root file system is writable.
+- The container runs as root, or it adds the group 0.
+- The container has neither `no-new-privileges` nor a drop of all capabilities.
+- The container has the label `gustav.hostops.caller`: `hostops` created it.
+- The container has no compose labels.
+
+A process that `docker exec` starts in a container gets the identity of that container. Thus a caller needs
+`no-new-privileges` or no capabilities: a process that gets root in the container is refused.
 
 ## 3. System context (C4 level 1)
 
@@ -29,15 +71,17 @@ the grants files in the deploy folders, the Docker Engine, systemd and APT.
 ```mermaid
 flowchart TD
     C[Service container<br/><i>gustav_agent_broker, gustav_security_scanner</i>] -->|host operations, JSON-RPC, Unix socket| S[gustav_hostops<br/><i>this system</i>]
-    D[Deployer<br/><i>person or agent</i>] -->|deploys, writes grants files| S
+    D[Deployer<br/><i>person or agent</i>] -->|writes| G[(Grants files<br/><i>in the deploy folders</i>)]
+    S -->|reads| G
     S -->|inspects, creates and controls containers, Engine API| E[Docker Engine<br/><i>external system</i>]
     S -->|starts transient units, systemd-run| Y[systemd<br/><i>external system</i>]
-    S -->|upgrades packages, apt| A[APT<br/><i>external system</i>]
+    Y -->|runs apt-get in a transient unit| A[APT<br/><i>external system</i>]
 ```
 
 - **Service container:** a gustav service. It calls `hostops` through the client library.
 - **Deployer:** deploys the containers and writes the grants files through `prepare.sh`.
 - **Docker Engine:** gives the labels and mounts of the callers, and runs the containers that `hostops` creates.
+- **Grants files:** the grants of each client, in its deploy folder.
 - **systemd:** runs the slow operations in transient units.
 - **APT:** the package manager of the target host.
 
@@ -53,7 +97,7 @@ flowchart TD
         H[hostops<br/><i>Python, peercred-rpc, systemd unit, root</i>]
     end
     H -->|inspects, creates, controls containers, Engine API| E[Docker Engine]
-    H -->|reads| G[(Grants files in the deploy folders)]
+    H -->|reads| G[(Grants files<br/><i>in the deploy folders</i>)]
     H -->|starts transient units, systemd-run| Y[systemd]
     H -->|audit lines| J[(journald)]
 ```
@@ -94,11 +138,11 @@ flowchart TD
 - **RPC server:** the server of `peercred-rpc`. It accepts the connections on the socket of the socket unit,
   identifies each caller, reads the grants of the caller, writes the audit lines and gives each request to its
   method. Its configuration comes from the configuration file: see section 8.3. It refuses each caller container
-  with the label `gustav.hostops.caller`. See flow 7.1.
+  with the label `gustav.hostops.caller`. See AC-01 and KF-01.
 - **Methods:** one JSON-RPC method for each operation. A method reads its parameters and checks them against one
   grant entry. Then it gives the request to its component.
 - **Container runner:** creates the containers of `containers.run`. It applies the fixed constraints of section
-  6.1. It pulls a missing image of a granted repository. See flow 7.2. At the start of `hostops`, it removes each
+  6.1. It pulls a missing image of a granted repository. See KF-02. At the start of `hostops`, it removes each
   container with the label `gustav.hostops.caller`: the containers of a former run.
 - **Image exporter:** exports an image to a tar file of mode `0444` for a mount source `image:<id>`. It deletes
   the file when the container stops.
@@ -148,8 +192,8 @@ The protocol document `hostops.openrpc.json` defines each method, its parameters
 
 These rules apply to each method:
 
-- Identify the caller with flow 7.1. Refuse each caller that is not a container of a compose project.
-- Read the grants of the caller with flow 7.1. The grant of a method has the name of the method.
+- Identify the caller as AC-01 and KF-01 show. Refuse each caller that is not a container of a compose project.
+- Read the grants of the caller as KF-01 shows: see "Callers and grants" below. The grant of a method has the name of the method.
 - Allow a request only if one single grant entry of the method covers all its power arguments. Entries never
   combine.
 - Free arguments are not in the grants. A client can change them without a grant change.
@@ -172,12 +216,34 @@ A client service needs these settings:
 | hostops | `images.list` | Return the images of the host. Remove `Env` at each depth. The grant `{}` allows the method. |
 | hostops | `containers.watch` | Send the Docker events of the requested container until the client closes the connection. The grant entry gives one container name. Write the audit line before the first event. Remove the command line from each `exec` event: see "Events" below. Give `-32002` if the Docker events stop while the client is connected. |
 | hostops | `containers.control` | Start, stop or restart a container. The grant entry gives the container name. The name must be the exact container name, not an ID prefix. A container that does not exist gives `-32002`. |
-| hostops | `containers.run` | Create and start a container, send its stdout and stderr, then give its exit code. See flow 7.2. |
+| hostops | `containers.run` | Create and start a container, send its stdout and stderr, then give its exit code. See KF-02. |
 | hostops | `containers.read_file` | Return the content of one file in a container, up to `READ_FILE_SIZE_MAX` (1 MiB). The grant entry gives a (container, path) pair. The path must be absolute and normalized. Refuse a path that is not a regular file, e.g. a link. |
 | hostops | `compose.update_services` | Pull the images of the services of a compose project and recreate the services from the compose files of the project. The grant entry gives a project, or `*` for all projects. Run two transient units: `docker compose pull`, then `docker compose up --detach --no-deps` if the pull succeeds. The option `--no-deps` keeps the other services of the project as they are. See "Compose projects" below. |
 | hostops | `deploy.run_script` | Run `<folder>/deploy.sh` of a deploy folder. The grant entry gives the folder. Start the script as root in a transient unit. The script runs itself again as the owner of the folder. See "Deploy scripts" below. |
 | hostops | `packages.upgrade` | Run `apt-get update`, then `apt-get install --only-upgrade -y` for the requested packages, in one transient unit. Run the install only if the update succeeds. Use the apt options of "Package jobs" below. The grant `{}` allows the method. Give the exit code, the output and `reboot_required`. |
 | hostops | `packages.autoremove` | Run `apt-get autoremove --purge -y` in a transient unit. It removes each package that apt marks as removable, e.g. old kernels. Use the apt options of "Package jobs" below. The grant `{}` allows the method. Give the exit code, the output and `reboot_required`. |
+
+#### Callers and grants
+
+`peercred-rpc` identifies the caller of each connection (AC-01) and reads its grants (KF-01). `hostops` gives it these
+values:
+
+- The daemon name `hostops`: the grants files are `hostops-grants.yaml` and `hostops-grants.override.yaml`.
+- The refused label `gustav.hostops.caller`: a container that `hostops` created cannot call `hostops`.
+- The deploy root and the pattern of the grants folder from the configuration file. The default pattern is the
+  compose working folder of the caller.
+- A method with the grant form "flag" for `containers.list`, `images.list`, `packages.upgrade` and
+  `packages.autoremove`. Each other method has a list of entries. `hostops` checks each entry when the server
+  reads the grants file. An entry that is not valid makes the complete file not valid.
+
+`peercred-rpc` refuses each request of a caller in these cases:
+
+- The grants folder is not in `deploy_root`, is a link, or another user can write it.
+- A grants file is a link, belongs to a user other than the owner of the folder, or another user can write it.
+- A grants file is not valid, e.g. it has an unknown method.
+- A container has a writable mount of a grants file, of the grants folder or of a parent of it.
+
+A changed grants file takes effect at the next request.
 
 #### Fixed constraints of containers.run
 
@@ -222,7 +288,7 @@ The fixed constraints apply to each container that `hostops` creates. No grant a
   mounts from the Docker Engine, not from the cache of the server. Do the check, the creation and the start under
   one lock of `hostops`.
 
-A container that `hostops` creates has the label `gustav.hostops.caller`. Thus it cannot call `hostops` (flow 7.1).
+A container that `hostops` creates has the label `gustav.hostops.caller`. Thus it cannot call `hostops` (AC-01).
 
 Read each `containers.run` grant entry as "can run any code with this image, user, network and mounts". A client
 can give any arguments to the image.
@@ -302,39 +368,42 @@ and its option "parents". It refuses the request in these cases:
 
 ## 7. Key flows
 
-### 7.1 Caller identification and grants
+### KF-01 — Request of a caller
 
-`peercred-rpc` identifies the caller of each connection and reads its grants. `hostops` gives it these values:
-
-- The daemon name `hostops`: the grants files are `hostops-grants.yaml` and `hostops-grants.override.yaml`.
-- The refused label `gustav.hostops.caller`: a container that `hostops` created cannot call `hostops`.
-- The deploy root and the pattern of the grants folder from the configuration file. The default pattern is the
-  compose working folder of the caller.
-- A method with the grant form "flag" for `containers.list`, `images.list`, `packages.upgrade` and
-  `packages.autoremove`. Each other method has a list of entries. `hostops` checks each entry when the server
-  reads the grants file. An entry that is not valid makes the complete file not valid.
-
-`peercred-rpc` refuses each request of a caller in these cases:
-
-- The grants folder is not in `deploy_root`, is a link, or another user can write it.
-- A grants file is a link, belongs to a user other than the owner of the folder, or another user can write it.
-- A grants file is not valid, e.g. it has an unknown method.
-- A container has a writable mount of a grants file, of the grants folder or of a parent of it.
-
-A changed grants file takes effect at the next request.
-
-A process that `docker exec` starts in a container gets the identity of that container. Thus a caller needs
-`no-new-privileges` or no capabilities: a process that gets root in the container is refused.
-
-### 7.2 containers.run
+- **Story or requirements:** none
 
 ```mermaid
 sequenceDiagram
-    participant C as Client container
+    participant C as Client library
+    participant H as hostops
+    participant E as Docker Engine
+    participant G as Grants files
+    participant J as journald
+    C->>H: connect, then send a request
+    H->>E: inspect the container of the caller (AC-01)
+    H->>G: read the grants files of the caller
+    H->>H: check the parameters, then one grant entry of the method
+    alt the request is allowed
+        H->>H: do the request
+        H->>J: audit line with the result
+        H-->>C: result, or the error -32002
+    else the request is refused
+        H->>J: audit line with the reason
+        H-->>C: error -32001
+    end
+```
+
+### KF-02 — containers.run
+
+- **Story or requirements:** none
+
+```mermaid
+sequenceDiagram
+    participant C as Client library
     participant H as hostops
     participant E as Docker Engine
     C->>H: containers.run request
-    H->>H: identify caller, read grants (7.1), check one grant entry
+    H->>H: identify caller, read grants (KF-01), check one grant entry
     H->>E: pull image (if missing)
     H->>E: export image for each image: mount source
     H->>E: create container with the fixed constraints
@@ -369,6 +438,44 @@ mounts. Then it does these steps under its locks:
 1. Count the containers of the caller.
 2. Check the host mount sources with the path guard.
 3. Create the container, attach to it and start it.
+
+### KF-03 — Host job
+
+- **Story or requirements:** none
+
+The flow of `compose.update_services`, `deploy.run_script`, `packages.upgrade` and `packages.autoremove`. The diagram
+shows `packages.upgrade`.
+
+```mermaid
+sequenceDiagram
+    participant C as Client library
+    participant H as hostops
+    participant Y as systemd
+    participant A as APT
+    C->>H: packages.upgrade request
+    H->>H: identify caller, read grants (KF-01), check the parameters and the grant
+    H->>Y: start a transient unit with systemd-run, wait for it
+    Y->>A: run apt-get update, then apt-get install --only-upgrade
+    A-->>Y: exit code, output
+    Y-->>H: exit code, end of the output
+    H-->>C: response with exit_code, output and reboot_required
+```
+
+### KF-04 — Grant change
+
+- **Story or requirements:** none
+
+```mermaid
+sequenceDiagram
+    participant D as Deployer
+    participant G as Grants files
+    participant C as Client library
+    participant H as hostops
+    D->>G: write the grants files into the deploy folder with prepare.sh
+    C->>H: next request
+    H->>G: read the changed grants files
+    H-->>C: response by the new grants
+```
 
 ## 8. Data model
 
@@ -429,11 +536,11 @@ The option `--config` of the daemon gives another file.
 | `exports` | no | `/var/lib/gustav-hostops/exports` | The folder of the image tar files of `containers.run`. The Docker Engine must see it. An absolute normalized path. |
 | `docker_url` | no | `unix:///run/docker.sock` | The Docker Engine API. |
 | `limits` | no | each limit has its default | The limits of the server: a mapping with the keys below. Each key is optional. |
-| `limits.request_size_max` | no | `REQUEST_SIZE_MAX` (65536 bytes) | Section 12. |
-| `limits.connections_max` | no | `CONNECTIONS_MAX` (64 connections) | Section 12. |
-| `limits.caller_connections_max` | no | `CALLER_CONNECTIONS_MAX` (16 connections) | Section 12. |
-| `limits.idle_timeout_s` | no | `CONNECTION_IDLE_TIMEOUT_S` (60 s) | Section 12. |
-| `limits.grants_file_size_max` | no | `GRANTS_FILE_SIZE_MAX` (1048576 bytes) | Section 12. |
+| `limits.request_size_max` | no | `REQUEST_SIZE_MAX` (65536 bytes) | Section 11. |
+| `limits.connections_max` | no | `CONNECTIONS_MAX` (64 connections) | Section 11. |
+| `limits.caller_connections_max` | no | `CALLER_CONNECTIONS_MAX` (16 connections) | Section 11. |
+| `limits.idle_timeout_s` | no | `CONNECTION_IDLE_TIMEOUT_S` (60 s) | Section 11. |
+| `limits.grants_file_size_max` | no | `GRANTS_FILE_SIZE_MAX` (1048576 bytes) | Section 11. |
 
 | Path | Owner, mode | Content |
 | --- | --- | --- |
@@ -560,31 +667,27 @@ tests. It measures the line coverage of `src/` and writes the detailed report in
 | Static analysis | mypy on `src/`, `tests/` and `conftest.py` |
 | Unit and component tests | `tests/` |
 | QAS tests | `tests/qas/` |
-| Manual tests | [STP.md](STP.md), section 6 |
+| Manual tests | No folder: a person does them |
 
 A test with the marks `target` and `target_safe_parents` needs a test folder with safe parents: no link, no
 write access for other users, and the owner root or the user of the test. `conftest.py` skips these tests if the
 parent check of the path guard refuses the test folder.
 
-## 10. Architecture decisions
+## 10. Open issues
 
-- maya-auth defines the credential store and the JSON-RPC daemons. Each daemon has its own repository and package.
-- The decisions of this project are in [ADL.md](ADL.md).
+- **DESIGN-OI-01** — Verify after the installation: the output of `containers.run` reaches the caller with the log driver
+  `none`.
+- **DESIGN-OI-02** — Verify after the installation: `hostops` logs no warning about `root_bind_unsafe` at its start.
+  `/run` is a separate mount in its unit, and the sockets are in `/run`.
+- **DESIGN-OI-03** — Verify after the installation: `apt-get update` waits for the lock of the package lists with
+  `DPkg::Lock::Timeout`.
+- **DESIGN-OI-04** — Verify after the installation: a host scan as `gustav` finds almost the same packages as a scan as
+  root.
+- **DESIGN-OI-05** — Known limit: the checks of the owner and the write bits do not read POSIX ACLs. An ACL can give
+  write access to another user. Do not set ACLs on the deploy folders, the grants files, the compose files, the env
+  files and `deploy.sh`.
 
-## 11. Open issues
-
-- Verify after the installation:
-  - The output of `containers.run` reaches the caller with the log driver `none`.
-  - `hostops` logs no warning about `root_bind_unsafe` at its start: `/run` is a separate mount in its unit, and
-    the sockets are in `/run`.
-  - `apt-get update` waits for the lock of the package lists with `DPkg::Lock::Timeout`.
-  - A host scan as `gustav` finds almost the same packages as a scan as root (STP M-03).
-- Known limits:
-  - The checks of the owner and the write bits do not read POSIX ACLs. An ACL can give write access to another
-    user. Do not set ACLs on the deploy folders, the grants files, the compose files, the env files and
-    `deploy.sh`.
-
-## 12. Default values
+## 11. Default values
 
 | Name | Default | Unit | Configuration key | Meaning |
 | --- | --- | --- | --- | --- |
