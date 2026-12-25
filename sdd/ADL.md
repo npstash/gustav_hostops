@@ -1,5 +1,7 @@
 # Architecture Decision Log (ADL)
 
+**SDD template version:** 2
+
 The log of the decisions that change the design. Write one line for each decision. The AI agent adds the lines.
 
 ## Log

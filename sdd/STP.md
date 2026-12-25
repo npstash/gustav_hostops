@@ -1,5 +1,7 @@
 # Software Test Plan (STP) — gustav_hostops
 
+**SDD template version:** 2
+
 The automatic tests use the fakes of `tests/fakes.py`: a Docker Engine in memory, a runner for `systemd-run` and
 an audit sink. A component test runs the methods of `hostops` in a real `peercred-rpc` server on a Unix socket in
 `.local_assets/`. The server has a test caller with the deploy folder of the test. It reads and checks the grants
@@ -11,7 +13,7 @@ of the path guard. `conftest.py` skips it in a clone below an unsafe parent, e.g
 
 ## 1. Unit tests
 
-| Test | Description | API |
+| Test | Description | Verifies |
 | --- | --- | --- |
 | `tests/test_run_container.py::test_entries_never_combine` | Checks a request with the image of entry 1 and a mount of entry 2, then the image of entry 2 with the network of entry 1. Expects a refusal for each. Expects entry 1 for a request that entry 1 covers. | `containers.run` |
 | `tests/test_run_container.py::test_power_arguments_are_checked` | Checks requests with another repository, a repository with the same start, a source not in the entry, `rw` under an `ro` entry, a sub-folder of a source, another network and a timeout above `max_timeout_s`. Expects a refusal for each. | `containers.run` |
@@ -26,19 +28,19 @@ of the path guard. `conftest.py` skips it in a clone below an unsafe parent, e.g
 | `tests/test_operations.py::test_job_name_is_checked` | Makes the `systemd-run` command of a job with an empty name, and with names that have a space, a dot, an upper-case letter, a slash or an option. Expects an error for each. Expects the unit name `gustav-hostops-deploy-…` for the name `deploy`. | Host job runner |
 | `tests/test_operations.py::test_compose_up_never_starts_dependencies` | Makes the compose commands without services, with one and with two services. Expects `pull` with the services and `up --detach --no-deps` with the services. | `compose.update_services` |
 | `tests/test_operations.py::test_interpolation_of_env_file_paths` | Replaces the variables `${A}`, `$A`, `:-`, `-`, `:?` and `:+`. Expects the results of docker compose. Reads a `.env` with a comment, `export`, quotes and a line that is not valid. Expects the variables. | `compose.update_services` |
-| `tests/test_units.py::test_config_needs_only_the_deploy_root` | Reads a configuration with only `deploy_root`. Expects the server name `hostops`, the socket of the socket unit, the default grants folder pattern, the default limits and exports folder, and the refused label `gustav.hostops.caller`. | Configuration, RPC server |
-| `tests/test_units.py::test_config_gives_the_socket_and_the_limits` | Reads a configuration with a socket, an exports folder and two limits. Expects these values and the defaults for the other limits. | Configuration |
-| `tests/test_units.py::test_invalid_config_is_refused` | Reads configurations without a deploy root, with a relative or not normalized deploy root, an unknown key, a limit of 0, an unknown limit, a boolean limit, an unknown pattern field, a list and a YAML error. Expects a configuration error for each. | Configuration |
-| `tests/test_units.py::test_config_with_each_key_is_valid` | Reads a configuration with each key and each limit. Expects the grants folder pattern, the socket, the exports folder, the Docker URL and the five limits of the configuration. | Configuration |
+| `tests/test_units.py::test_config_needs_only_the_deploy_root` | Reads a configuration with only `deploy_root`. Expects the server name `hostops`, the socket of the socket unit, the default grants folder pattern, the default limits and exports folder, and the refused label `gustav.hostops.caller`. | RPC server, QAS-003 |
+| `tests/test_units.py::test_config_gives_the_socket_and_the_limits` | Reads a configuration with a socket, an exports folder and two limits. Expects these values and the defaults for the other limits. | `internal` |
+| `tests/test_units.py::test_invalid_config_is_refused` | Reads configurations without a deploy root, with a relative or not normalized deploy root, an unknown key, a limit of 0, an unknown limit, a boolean limit, an unknown pattern field, a list and a YAML error. Expects a configuration error for each. | `internal` |
+| `tests/test_units.py::test_config_with_each_key_is_valid` | Reads a configuration with each key and each limit. Expects the grants folder pattern, the socket, the exports folder, the Docker URL and the five limits of the configuration. | `internal` |
 | `tests/test_units.py::test_methods_are_the_methods_of_the_protocol` | Compares the method names of `hostops` with the method names of `hostops.openrpc.json`. Expects the same names. | Methods |
-| `tests/test_units.py::test_units_have_the_settings_of_the_design` | Reads the unit files. Expects the settings of DESIGN section 9.2, the start command with the configuration file, the socket path, mode and group, and the tmpfiles line of `/run/gustav`. | Units |
-| `tests/test_units.py::test_shell_scripts_have_lf_line_endings` | Reads `run.sh`, `packaging/create-user.sh`, `packaging/build-deb.sh`, the maintainer scripts and `.gitattributes`. Expects no CR LF and the line `* text=auto eol=lf`. | Repository |
-| `tests/test_create_user.py::test_user_and_group_are_made_once` | Runs the script with fakes of `getent`, `groupadd`, `useradd`, `usermod`, `id` and `install`. Expects the system group, the system user with a home folder, the locked password and the home mode `0750`. Runs it again. Expects no new group and no new user. | Packaging |
-| `tests/test_create_user.py::test_missing_home_is_made` | Gives an existing user without a home folder. Expects `install -d -m 0750` with the owner `gustav` and the mode `0750`. | Packaging |
-| `tests/test_package.py::test_control_fields` | Runs `packaging/build-deb.sh` into a test folder without root and reads the control fields of the package. Expects the package name, the version of `packaging/VERSION`, the architecture `all`, the maintainer, the dependencies on `python3` (3.12 to 3.14), `python3-venv`, `systemd` and `docker.io` or `docker-ce`, and an installed size. | Packaging |
-| `tests/test_package.py::test_files_modes_and_owners` | Lists the files of the package. Expects exactly the code of `gustav_hostops`, `main.py`, `requirements.txt`, `create-user.sh`, the two units, the tmpfiles entry and the copyright file, and no file in `/etc`. Expects the owner `root/root` for each entry, the mode `0755` for the folders and `create-user.sh`, and `0644` for each other file. Expects that the service unit starts the installed code. | Packaging |
-| `tests/test_package.py::test_maintainer_scripts` | Extracts `postinst`, `prerm` and `postrm`. Expects mode `0755`, `/bin/sh` with `set -e` and a valid syntax. Expects in `postinst` the venv, the new venv for another Python version, the pip install, `create-user.sh`, `systemd-tmpfiles --create`, the check for a running systemd, and the start of the units only with a configuration, in this order. Expects that the steps without a configuration name section 8.3 of the design and no example. Expects no deploy root in `postinst`. Expects stop and disable of the units in `prerm`. Expects in `postrm` the removal of the venv, the removal of the state folder at purge, and no removal of `/etc` or of the user. | Packaging |
-| `tests/test_create_user.py::test_privileged_group_stops_the_script` | Puts the user into the group `docker`, `sudo` or `admin`. Expects the exit code 1 and the group in the error. Expects no error for other groups. | Packaging |
+| `tests/test_units.py::test_units_have_the_settings_of_the_design` | Reads the unit files. Expects the settings of DESIGN section 9.2, the start command with the configuration file, the socket path, mode and group, and the tmpfiles line of `/run/gustav`. | `internal` |
+| `tests/test_units.py::test_shell_scripts_have_lf_line_endings` | Reads `run.sh`, `packaging/create-user.sh`, `packaging/build-deb.sh`, the maintainer scripts and `.gitattributes`. Expects no CR LF and the line `* text=auto eol=lf`. | `internal` |
+| `tests/test_create_user.py::test_user_and_group_are_made_once` | Runs the script with fakes of `getent`, `groupadd`, `useradd`, `usermod`, `id` and `install`. Expects the system group, the system user with a home folder, the locked password and the home mode `0750`. Runs it again. Expects no new group and no new user. | `internal` |
+| `tests/test_create_user.py::test_missing_home_is_made` | Gives an existing user without a home folder. Expects `install -d -m 0750` with the owner `gustav` and the mode `0750`. | `internal` |
+| `tests/test_package.py::test_control_fields` | Runs `packaging/build-deb.sh` into a test folder without root and reads the control fields of the package. Expects the package name, the version of `packaging/VERSION`, the architecture `all`, the maintainer, the dependencies on `python3` (3.12 to 3.14), `python3-venv`, `systemd` and `docker.io` or `docker-ce`, and an installed size. | `internal` |
+| `tests/test_package.py::test_files_modes_and_owners` | Lists the files of the package. Expects exactly the code of `gustav_hostops`, `main.py`, `requirements.txt`, `create-user.sh`, the two units, the tmpfiles entry and the copyright file, and no file in `/etc`. Expects the owner `root/root` for each entry, the mode `0755` for the folders and `create-user.sh`, and `0644` for each other file. Expects that the service unit starts the installed code. | `internal` |
+| `tests/test_package.py::test_maintainer_scripts` | Extracts `postinst`, `prerm` and `postrm`. Expects mode `0755`, `/bin/sh` with `set -e` and a valid syntax. Expects in `postinst` the venv, the new venv for another Python version, the pip install, `create-user.sh`, `systemd-tmpfiles --create`, the check for a running systemd, and the start of the units only with a configuration, in this order. Expects that the steps without a configuration name section 8.3 of the design and no example. Expects no deploy root in `postinst`. Expects stop and disable of the units in `prerm`. Expects in `postrm` the removal of the venv, the removal of the state folder at purge, and no removal of `/etc` or of the user. | `internal` |
+| `tests/test_create_user.py::test_privileged_group_stops_the_script` | Puts the user into the group `docker`, `sudo` or `admin`. Expects the exit code 1 and the group in the error. Expects no error for other groups. | `internal` |
 | `tests/test_client.py::test_unreachable_socket_and_time_limit` | Calls a missing socket, then a socket that never answers, with a short time limit. Expects a transport error for each. | Client |
 | `tests/test_client.py::test_damaged_line_of_the_daemon` | Gives the client a response with an object in place of the list of `containers.list`. Expects a protocol error. | Client |
 | `tests/test_client.py::test_async_unreachable_socket` | Calls a missing socket with the asyncio client. Expects a transport error. | Client |
@@ -46,7 +48,7 @@ of the path guard. `conftest.py` skips it in a clone below an unsafe parent, e.g
 
 ## 2. Component tests
 
-| Test | Description | API |
+| Test | Description | Verifies |
 | --- | --- | --- |
 | `tests/test_operations.py::test_list_methods_remove_env` | Calls `containers.list` and `images.list` with fake objects that have `Env`. Expects no `Env` and no env value. Expects one container. Expects `-32001` without the grant. | `containers.list`, `images.list` |
 | `tests/test_operations.py::test_read_file_needs_pair` | Reads a granted (container, path) pair. Expects the base64 content. Expects `-32001` for another path and for another container. Expects `-32602` for a path that is not normalized or not absolute. | `containers.read_file` |
@@ -94,13 +96,14 @@ of the path guard. `conftest.py` skips it in a clone below an unsafe parent, e.g
 | `tests/test_client.py::test_watch_fails_when_the_docker_events_stop` | Reads one event, then stops the fake Docker events. Expects `FailedError` at the next event. | Client |
 | `tests/test_client.py::test_async_client` | Calls each method of the asyncio client, the stream of a run and the watch with a break after two events. Expects the results of the blocking client, and the errors for a refused and an invalid request. | Client |
 | `tests/test_client.py::test_async_watch_ends_on_cancel` | Cancels a task that watches a container. Expects the cancellation and the close of the Docker events stream. | Client |
-| `tests/test_client_contract.py::test_lists_have_no_env` | Runs with the real client and with the fake. Expects the container and the image without `Env`. | Client, fake |
-| `tests/test_client_contract.py::test_control` | Runs with the real client and with the fake. Expects a control, `FailedError` for a granted container that does not exist, and `InvalidParamsError` for a wrong action and a wrong name. | Client, fake |
-| `tests/test_client_contract.py::test_read_file` | Runs with the real client and with the fake. Expects the content, `FailedError` for a missing file and `InvalidParamsError` for a path that is not normalized. | Client, fake |
-| `tests/test_client_contract.py::test_run` | Runs with the real client and with the fake. Expects the collected output and the exit code, the stream parts, and `InvalidParamsError` for a user that is not `<uid>:<gid>`. | Client, fake |
-| `tests/test_client_contract.py::test_watch` | Runs with the real client and with the fake. Expects the two events in order. | Client, fake |
-| `tests/test_client_contract.py::test_jobs` | Runs with the real client and with the fake. Expects the apt result, `InvalidParamsError` for an empty package list, and `NotGrantedError` for the methods without a grant. | Client, fake |
-| `tests/test_client_contract.py::test_async` | Runs the asyncio client and the asyncio fake. Expects the same list, file, run, event, error and job results. | Client, fake |
+| `tests/test_client_contract.py::test_lists_have_no_env` | Runs with the real client and with the fake. Expects the container and the image without `Env`. | Client |
+| `tests/test_client_contract.py::test_control` | Runs with the real client and with the fake. Expects a control, `FailedError` for a granted container that does not exist, and `InvalidParamsError` for a wrong action and a wrong name. | Client |
+| `tests/test_client_contract.py::test_read_file` | Runs with the real client and with the fake. Expects the content, `FailedError` for a missing file and `InvalidParamsError` for a path that is not normalized. | Client |
+| `tests/test_client_contract.py::test_run` | Runs with the real client and with the fake. Expects the collected output and the exit code, the stream parts, and `InvalidParamsError` for a user that is not `<uid>:<gid>`. | Client |
+| `tests/test_client_contract.py::test_watch` | Runs with the real client and with the fake. Expects the two events in order. | Client |
+| `tests/test_client_contract.py::test_jobs` | Runs with the real client and with the fake. Expects the apt result, `InvalidParamsError` for an empty package list, and `NotGrantedError` for the methods without a grant. | Client |
+| `tests/test_client_contract.py::test_async` | Runs the asyncio client and the asyncio fake. Expects the same list, file, run, event, error and job results. | Client |
+| `tests/qas/test_combined_entries.py::test_no_container_for_arguments_of_different_entries` | Runs hostops with a fake Docker API and calls it through the client. Sends each combination of image, network and mount from different entries. Expects `NotGrantedError` and 0 create calls. Expects a container for the arguments of each single entry. | `containers.run` |
 
 ## 3. Functional tests
 
@@ -112,17 +115,15 @@ None. The project has no SRS.
 
 ## 5. QAS tests
 
-| Test | Description | QAS |
-| --- | --- | --- |
-| `tests/qas/test_combined_entries.py::test_no_container_for_arguments_of_different_entries` | Runs hostops with a fake Docker API and calls it through the client. Sends each combination of image, network and mount from different entries. Expects `NotGrantedError` and 0 create calls. Expects a container for the arguments of each single entry. | QAS-001 |
+None.
 
 ## 6. Manual tests
 
 | Test | Description | Requirement or QAS |
 | --- | --- | --- |
 | M-01 | Preconditions: target host with the units installed; a test container of a compose project with `/run/gustav` mounted read-only and the grant `containers.list: {}`. 1. Run `docker exec` in the test container to send `containers.list` through the read-only mount. Expected: the container list. 2. Send the same request from a host shell as `gustav`. Expected: `-32001`. 3. Send the request from a container that `hostops` created. Expected: `-32001`. | QAS-003 |
-| M-02 | Preconditions: target host with the units installed; a test container of a compose project with `/run/gustav` mounted read-only and the grants `packages.upgrade: {}` and `packages.autoremove: {}`. 1. Send `packages.upgrade` with one installed package. Expected: the journal of the transient unit shows `apt-get update`, then the upgrade; the result has `exit_code` 0 and `reboot_required`. 2. Compare `reboot_required` with `test -e /run/reboot-required` on the host. Expected: the same value. 3. Send `packages.autoremove`. Expected: `exit_code` 0, and `apt-get autoremove --dry-run` on the host lists no package. | n/a |
-| M-03 | Preconditions: the scanner can scan the host root as `gustav` through `containers.run`. 1. Scan the host root one time as `gustav`. 2. Scan it one time as root, with the same hidden paths. 3. Compare the package lists. Expected: the lists differ only by packages in folders that only root can read. | n/a |
+| M-02 | Preconditions: target host with the units installed; a test container of a compose project with `/run/gustav` mounted read-only and the grants `packages.upgrade: {}` and `packages.autoremove: {}`. 1. Send `packages.upgrade` with one installed package. Expected: the journal of the transient unit shows `apt-get update`, then the upgrade; the result has `exit_code` 0 and `reboot_required`. 2. Compare `reboot_required` with `test -e /run/reboot-required` on the host. Expected: the same value. 3. Send `packages.autoremove`. Expected: `exit_code` 0, and `apt-get autoremove --dry-run` on the host lists no package. | `packages.upgrade`, `packages.autoremove` |
+| M-03 | Preconditions: the scanner can scan the host root as `gustav` through `containers.run`. 1. Scan the host root one time as `gustav`. 2. Scan it one time as root, with the same hidden paths. 3. Compare the package lists. Expected: the lists differ only by packages in folders that only root can read. | `containers.run` |
 
 ## 7. Other tests
 
@@ -130,3 +131,7 @@ None. The project has no SRS.
 | --- | --- |
 | `release-deb.yml`, job `install-test` | Runs for a tag `gustav-hostops-vX.Y.Z` in the containers `ubuntu:24.04` and `ubuntu:26.04`. Installs the package with apt. Expects the user and the group `gustav`, `/run/gustav` with `root:gustav` and mode `0750`, the import of `gustav_hostops` and `gustav_hostops.daemon` with the venv and the installed `src/`, the help of `main.py`, disabled units without a configuration, and no file that the group or others can write in `/opt/gustav-hostops` outside the venv. Purges the package. Expects that `/opt/gustav-hostops` and the units are removed and the user `gustav` stays. |
 | `tests/test_types.py::test_mypy_strict` | Static type check of `src/`, `tests/` and `conftest.py` with mypy in strict mode. `disallow_any_explicit` refuses each explicit `Any`. |
+
+## 8. Open issues
+
+None.
