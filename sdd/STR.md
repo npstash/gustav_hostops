@@ -1,23 +1,31 @@
 # System Test Report (STR) — gustav_hostops
 
+**SDD template version:** 2
+
 ## 1. Test run
 
 | Item | Value |
 | --- | --- |
-| Commit | b34357af8871 + changes |
+| Commit | c643c5c114f8 |
 | Version of gustav-hostops | 0.0.3 |
 | Version of gustav-hostops-client | 0.0.2 |
-| Date of the test run | 2026-12-24 |
+| Date of the test run | 2026-12-26 |
 
 ## 2. Results
 
-Tests passed: 133
+| Test framework | Tests passed |
+| --- | --- |
+| pytest | 139 |
 
 ### 2.1 Failed tests
 
 None.
 
-### 2.2 Skipped tests
+### 2.2 Expected failures
+
+None.
+
+### 2.3 Skipped tests
 
 None.
 
@@ -26,17 +34,26 @@ None.
 | Scope | Line coverage |
 | --- | --- |
 | Project | 85 % |
-| hostops | 79 % |
-| hostops: RPC server | Not measured. The code is in `peercred-rpc`. |
-| hostops: Methods | 93 % |
-| hostops: Container runner | 88 % |
-| hostops: Image exporter | 76 % |
-| hostops: Host job runner | 88 % |
-| hostops: Event watcher | 87 % |
-| hostops: Container control | 83 % |
-| hostops: Path guard | Not measured. The code is in `peercred-rpc`. |
-| hostops: configuration and start of the daemon | 61 % |
-| hostops: Docker Engine API access of the components | 39 % |
-| Client library | 92 % |
-| Client library: Client | 92 % |
-| Client library: Fake | 93 % |
+| `src/gustav_hostops/` | 80 % |
+| `src/gustav_hostops_client/` | 92 % |
+| `src/gustav_hostops/__init__.py` | 100 % |
+| `src/gustav_hostops/config.py` | 97 % |
+| `src/gustav_hostops/constants.py` | 100 % |
+| `src/gustav_hostops/container_control.py` | 83 % |
+| `src/gustav_hostops/container_runner.py` | 88 % |
+| `src/gustav_hostops/daemon.py` | 0 % |
+| `src/gustav_hostops/docker_engine.py` | 39 % |
+| `src/gustav_hostops/event_watcher.py` | 87 % |
+| `src/gustav_hostops/host_jobs.py` | 88 % |
+| `src/gustav_hostops/image_exporter.py` | 76 % |
+| `src/gustav_hostops/methods.py` | 96 % |
+| `src/gustav_hostops/run_request.py` | 90 % |
+| `src/gustav_hostops_client/__init__.py` | 100 % |
+| `src/gustav_hostops_client/_async.py` | 92 % |
+| `src/gustav_hostops_client/_protocol.py` | 81 % |
+| `src/gustav_hostops_client/_sync.py` | 94 % |
+| `src/gustav_hostops_client/errors.py` | 100 % |
+| `src/gustav_hostops_client/fake.py` | 93 % |
+| `src/gustav_hostops_client/interfaces.py` | 95 % |
+| `src/gustav_hostops_client/values.py` | 100 % |
+| `src/main.py` | 0 % |
