@@ -38,6 +38,7 @@
 - **D-02** — A caller has no Docker socket and holds no secret.
 - **D-03** — A grant change takes effect with a normal deploy. It needs no install step.
 - **D-04** — Keep `hostops` independent of its clients. It knows no service name, no job and no tool of a client.
+- **D-05** — Each host operation is traceable to its caller.
 
 ## 7. Constraints
 

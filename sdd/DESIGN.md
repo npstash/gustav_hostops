@@ -28,6 +28,7 @@
 | D-02 | AC-01, 6.1 |
 | D-03 | 6.1, 8.1 |
 | D-04 | 6.1, 8.1 |
+| D-05 | 6.1, 8.4 |
 | C-01 | 3, 6.1, 8.3 |
 | C-02 | 8.1 |
 | C-03 | 5.1, 9.3 |
@@ -203,6 +204,8 @@ flowchart TD
 ### 6.1 Container interfaces
 
 The protocol document `hostops.openrpc.json` defines each method, its parameters, its result and its errors. This section adds the behaviour of `hostops` that the document leaves open.
+
+`hostops` holds no service name, no job and no tool of a client: the grants files of the client hold them (section 8.1).
 
 These rules apply to each method:
 
