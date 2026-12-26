@@ -5,15 +5,12 @@
 ## Terms
 
 - **hostops:** The daemon of gustav_hostops. It does host operations and Docker operations for its callers.
-- **Client:** A gustav service that calls `hostops` through the client library.
 - **Caller:** The process that connects to the socket of `hostops` and sends a request.
 - **Grant:** The permission of a client to call one method of `hostops`. It has the name of the method.
 - **Grant entry:** One item of the grant of a method. It gives the values of the power arguments that it allows.
 - **Grants file:** A file with the grants of one client, in the deploy folder of the client.
-- **Power argument:** An argument of a request that a grant entry must cover.
 - **Deploy folder:** The compose working folder of a client on the target host.
 - **Deploy root:** The folder of the deployer that holds the deploy folders.
-- **Deployer:** The person or the agent that deploys the containers and writes the grants files.
 - **Fixed constraints:** The settings of each container that `hostops` creates. No grant and no configuration changes them.
 - **Image mount:** A mount of a `containers.run` request with the source `image:<id>`. The container gets a tar file of the image.
 - **Host job:** A slow operation that `hostops` runs in a transient systemd unit.
