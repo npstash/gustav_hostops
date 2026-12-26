@@ -35,6 +35,7 @@ None.
 | D-02 | QAS-003 |
 | D-03 | none |
 | D-04 | none |
+| D-05 | none |
 | C-01 | none |
 | C-02 | none |
 | C-03 | none |
