@@ -66,4 +66,3 @@
 - 20261209-07 Nestor 0c386663ab62 The package gustav-hostops owns the folder /run/gustav and the system user and group gustav, and its postinst makes the user with packaging/create-user.sh
 - 20261209-08 Nestor 0c386663ab62 Check the folder and deploy.sh of deploy.run_script and the compose files and env files of compose.update_services with the path guard of peercred-rpc and all their parent folders up to /, and check the host mount sources of containers.run with the path guard and missing sources allowed
 - 20261225-01 Nestor 0722fd819ff7 maya-creds, the former maya-auth, defines the credential store, and each JSON-RPC daemon, e.g. hostops and the credential daemon, has its own repository and package
-- 20261226-01 Nestor 22aa0d4a66a0 Each host operation is traceable to its caller
