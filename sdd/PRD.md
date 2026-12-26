@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD) — gustav_hostops
 
-**SDD template version:** 2
+**SDD template version:** 2/Service
 
 ## Terms
 
@@ -10,6 +10,8 @@
 - **Caller:** The process that connects to the socket of `hostops` and sends a request.
 - **Deployer:** The person or the agent that deploys the containers and writes the grants files.
 - **Grant:** The permission of a client to call one method of `hostops`. It has the name of the method.
+- **Grants file:** A file with the grants of one client, in the deploy folder of the client.
+- **Deploy folder:** The compose working folder of a client on the target host.
 
 ## 1. Goal and context
 

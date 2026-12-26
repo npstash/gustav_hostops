@@ -4,8 +4,7 @@
 
 ## Terms
 
-- **hostops:** The daemon of gustav_hostops. It does host operations and Docker operations for its callers.
-- **Caller:** The process that connects to the socket of `hostops` and sends a request.
+None.
 
 ---
 
