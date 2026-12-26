@@ -205,7 +205,7 @@ flowchart TD
 
 The protocol document `hostops.openrpc.json` defines each method, its parameters, its result and its errors. This section adds the behaviour of `hostops` that the document leaves open.
 
-`hostops` holds no service name, no job and no tool of a client: the grants files of the client hold them (section 8.1).
+`hostops` holds no service name, no job and no tool of a client. The client gives them in the arguments of each request. The grants files of the client hold the allowed values of the power arguments (section 8.1).
 
 These rules apply to each method:
 
