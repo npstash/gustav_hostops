@@ -2,6 +2,72 @@
 
 **SDD template version:** 2
 
+## Terms
+
+- **hostops:** The daemon of gustav_hostops. It does host operations and Docker operations for its callers.
+- **Client:** A gustav service that calls `hostops` through the client library.
+- **Caller:** The process that connects to the socket of `hostops` and sends a request.
+- **Grant:** The permission of a client to call one method of `hostops`. It has the name of the method.
+- **Grant entry:** One item of the grant of a method. It gives the values of the power arguments that it allows.
+- **Grants file:** A file with the grants of one client, in the deploy folder of the client.
+- **Power argument:** An argument of a request that a grant entry must cover.
+- **Deploy folder:** The compose working folder of a client on the target host.
+- **Deploy root:** The folder of the deployer that holds the deploy folders.
+- **Deployer:** The person or the agent that deploys the containers and writes the grants files.
+- **Fixed constraints:** The settings of each container that `hostops` creates. No grant and no configuration changes them.
+- **Image mount:** A mount of a `containers.run` request with the source `image:<id>`. The container gets a tar file of the image.
+- **Host job:** A slow operation that `hostops` runs in a transient systemd unit.
+- **Audit line:** The journald line that `hostops` writes for each request.
+- **Path guard:** The component of `hostops` that checks each host path that `hostops` reads, runs or gives to a container.
+- **Test caller:** The caller that the server of `peercred-rpc` gives to each connection in a test. It replaces the identification of the peer.
+
+## Test environment
+
+### Test doubles
+
+The automatic tests use the fakes of `tests/fakes.py`:
+
+| Fake | Stands for |
+| --- | --- |
+| `FakeDockerEngine` | The Docker Engine: containers, images and events in memory. |
+| `FakeJobs` | The runner of `systemd-run`: it records each command and gives a set exit code. |
+| `AuditLines` | The audit sink: it keeps the audit lines in memory in place of journald. |
+
+- An integration test runs the methods of `hostops` in a real `peercred-rpc` server on a Unix socket in the folder
+  of the test (`tests/daemons.py`). The server has a test caller with the deploy folder of the test. It reads and
+  checks the grants files and the host paths as in production. The test gives the container mounts of the host to
+  the server at its start.
+- The contract tests of `tests/test_client_contract.py` run each test two times: with the real client and `hostops`,
+  and with the fake `gustav_hostops_client.fake`.
+- The tests of `packaging/create-user.sh` put fakes of `getent`, `groupadd`, `useradd`, `usermod`, `id` and `install`
+  into the path of the script.
+- The tests of the package build the package with `packaging/build-deb.sh` without root and read it with `dpkg-deb`.
+
+### Marks
+
+| Mark | Needs |
+| --- | --- |
+| `target` | Something from the target environment. |
+| `target_safe_parents` | A test folder whose parents pass the parent check of the path guard: no link, no write access for other users, and the owner root or the user of the test. |
+
+`conftest.py` skips a test with the mark `target_safe_parents` in a clone below an unsafe parent, e.g. a folder of
+mode `0777`.
+
+### Test data
+
+None. Each test makes its files in its test folder.
+
+### Isolation
+
+- pytest makes the folder of each test in `.local_assets/pytest/`. The cache of pytest and the coverage report are
+  in `.local_assets/` too.
+- The tests need no Docker Engine, no systemd, no APT, no root and no network.
+- Each `hostops` of a test runs as a thread of the test process, on its own socket.
+
+### Run
+
+`./run.sh test` runs all automatic tests. `.venv/bin/python -m pytest` runs them without the line coverage.
+
 ## 1. Unit tests
 
 | Test | Description | Verifies |
@@ -38,6 +104,14 @@
 | `tests/test_client.py::test_client_imports_only_the_standard_library` | Reads the imports of each module of `gustav_hostops_client`. Expects only standard modules and the package itself: no daemon code and no `peercred-rpc`. | Client |
 
 ## 2. Component tests
+
+None.
+
+## 3. Functional tests
+
+None. The project has no SRS.
+
+## 4. Integration tests
 
 | Test | Description | Verifies |
 | --- | --- | --- |
@@ -96,14 +170,6 @@
 | `tests/test_client_contract.py::test_async` | Runs the asyncio client and the asyncio fake. Expects the same list, file, run, event, error and job results. | Client |
 | `tests/test_combined_entries.py::test_no_container_for_arguments_of_different_entries` | Runs hostops with a fake Docker API and calls it through the client. Sends each combination of image, network and mount from different entries. Expects `NotGrantedError` and 0 create calls. Expects a container for the arguments of each single entry. | `containers.run` |
 
-## 3. Functional tests
-
-None. The project has no SRS.
-
-## 4. Integration tests
-
-None. The project has no SRS.
-
 ## 5. QAS tests
 
 None.
@@ -118,10 +184,10 @@ None.
 
 ## 7. Other tests
 
-| Test | Description |
-| --- | --- |
-| `release-deb.yml`, job `install-test` | Runs for a tag `gustav-hostops-vX.Y.Z` in the containers `ubuntu:24.04` and `ubuntu:26.04`. Installs the package with apt. Expects the user and the group `gustav`, `/run/gustav` with `root:gustav` and mode `0750`, the import of `gustav_hostops` and `gustav_hostops.daemon` with the venv and the installed `src/`, the help of `main.py`, disabled units without a configuration, and no file that the group or others can write in `/opt/gustav-hostops` outside the venv. Purges the package. Expects that `/opt/gustav-hostops` and the units are removed and the user `gustav` stays. |
-| `tests/test_types.py::test_mypy_strict` | Static type check of `src/`, `tests/` and `conftest.py` with mypy in strict mode. `disallow_any_explicit` refuses each explicit `Any`. |
+| Test | Description | Verifies |
+| --- | --- | --- |
+| `release-deb.yml`, job `install-test` | Runs for a tag `gustav-hostops-vX.Y.Z` in the containers `ubuntu:24.04` and `ubuntu:26.04`. Installs the package with apt. Expects the user and the group `gustav`, `/run/gustav` with `root:gustav` and mode `0750`, the import of `gustav_hostops` and `gustav_hostops.daemon` with the venv and the installed `src/`, the help of `main.py`, disabled units without a configuration, and no file that the group or others can write in `/opt/gustav-hostops` outside the venv. Purges the package. Expects that `/opt/gustav-hostops` and the units are removed and the user `gustav` stays. | `DESIGN 9.4` |
+| `tests/test_types.py::test_mypy_strict` | Static type check of `src/`, `tests/` and `conftest.py` with mypy in strict mode. `disallow_any_explicit` refuses each explicit `Any`. | `none` |
 
 ## 8. Open issues
 

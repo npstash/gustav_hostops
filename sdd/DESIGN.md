@@ -2,6 +2,26 @@
 
 **SDD template version:** 2
 
+## Terms
+
+- **hostops:** The daemon of gustav_hostops. It does host operations and Docker operations for its callers.
+- **Service container:** A container of a gustav service.
+- **Client:** A gustav service that calls `hostops` through the client library.
+- **Caller:** The process that connects to the socket of `hostops` and sends a request.
+- **Deployer:** The person or the agent that deploys the containers and writes the grants files.
+- **Grant:** The permission of a client to call one method of `hostops`. It has the name of the method.
+- **Grant entry:** One item of the grant of a method. It gives the values of the power arguments that it allows.
+- **Grants file:** A file with the grants of one client, in the deploy folder of the client.
+- **Power argument:** An argument of a request that a grant entry must cover.
+- **Free argument:** An argument of a request that is not in the grants.
+- **Deploy folder:** The compose working folder of a client on the target host.
+- **Deploy root:** The folder of the deployer that holds the deploy folders.
+- **Fixed constraints:** The settings of each container that `hostops` creates. No grant and no configuration changes them.
+- **Image mount:** A mount of a `containers.run` request with the source `image:<id>`. The container gets a tar file of the image.
+- **Stream method:** A method that sends the notifications `stream.data`, then the response.
+- **Host job:** A slow operation that `hostops` runs in a transient systemd unit.
+- **Audit line:** The journald line that `hostops` writes for each request.
+
 ## 1. Constraints
 
 ### 1.1 Design constraints
@@ -16,7 +36,7 @@
 | Constraint | DESIGN items |
 | --- | --- |
 | C-01 | 3, 6.1, 8.3 |
-| C-02 | 8.1, KF-04 |
+| C-02 | 8.1 |
 | C-03 | 5.1, 9.3 |
 | C-04 | 9.2, 9.4 |
 | C-05 | 6.1, 8.2 |
@@ -353,6 +373,11 @@ and its option "parents". It refuses the request in these cases:
 - A container has a writable mount of the folder, of `deploy.sh` or of a parent of them.
 - The owner of `deploy.sh` cannot execute it.
 
+#### Known limits
+
+The checks of the owner and the write bits do not read POSIX ACLs. An ACL can give write access to another user.
+Do not set ACLs on the deploy folders, the grants files, the compose files, the env files and `deploy.sh`.
+
 ### 6.2 Component interfaces
 
 | Component | Interface | Used by |
@@ -461,22 +486,6 @@ sequenceDiagram
     A-->>Y: exit code, output
     Y-->>H: exit code, end of the output
     H-->>C: response with exit_code, output and reboot_required
-```
-
-### KF-04 — Grant change
-
-- **Story, requirements or operations:** none
-
-```mermaid
-sequenceDiagram
-    participant D as Deployer
-    participant G as Grants files
-    participant C as Client library
-    participant H as hostops
-    D->>G: write the grants files into the deploy folder with prepare.sh
-    C->>H: next request
-    H->>G: read the changed grants files
-    H-->>C: response by the new grants
 ```
 
 ## 8. Data model
@@ -666,13 +675,9 @@ tests. It measures the line coverage of `src/` and writes the detailed report in
 | Phase | Folder or tool |
 | --- | --- |
 | Static analysis | mypy on `src/`, `tests/` and `conftest.py` |
-| Unit and component tests | `tests/` |
+| Unit and integration tests | `tests/` |
 | QAS tests | None: the project has no automatic test of a scenario |
 | Manual tests | No folder: a person does them |
-
-A test with the marks `target` and `target_safe_parents` needs a test folder with safe parents: no link, no
-write access for other users, and the owner root or the user of the test. `conftest.py` skips these tests if the
-parent check of the path guard refuses the test folder.
 
 ## 10. Open issues
 
@@ -684,9 +689,6 @@ parent check of the path guard refuses the test folder.
   `DPkg::Lock::Timeout`.
 - **DESIGN-OI-04** — Verify after the installation: a host scan as `gustav` finds almost the same packages as a scan as
   root.
-- **DESIGN-OI-05** — Known limit: the checks of the owner and the write bits do not read POSIX ACLs. An ACL can give
-  write access to another user. Do not set ACLs on the deploy folders, the grants files, the compose files, the env
-  files and `deploy.sh`.
 
 ## 11. Default values
 

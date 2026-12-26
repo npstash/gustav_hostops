@@ -2,6 +2,15 @@
 
 **SDD template version:** 2
 
+## Terms
+
+- **hostops:** The daemon of gustav_hostops. It does host operations and Docker operations for its callers.
+- **Service container:** A container of a gustav service.
+- **Client:** A gustav service that calls `hostops` through the client library.
+- **Caller:** The process that connects to the socket of `hostops` and sends a request.
+- **Deployer:** The person or the agent that deploys the containers and writes the grants files.
+- **Grant:** The permission of a client to call one method of `hostops`. It has the name of the method.
+
 ## 1. Goal and context
 
 - **Problem:** The gustav service containers need some host operations and Docker operations. A caller must have no Docker socket and must hold no secret.
