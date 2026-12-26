@@ -4,13 +4,9 @@
 
 ## Terms
 
-- **Client:** A gustav service that calls `hostops` through the client library.
-- **Caller:** The process that connects to the socket of `hostops` and sends a request.
-- **Grant:** The permission of a client to call one method of `hostops`. It has the name of the method.
 - **Grant entry:** One item of the grant of a method. It gives the values of the power arguments that it allows.
 - **Power argument:** An argument of a request that a grant entry must cover.
 - **Free argument:** An argument of a request that is not in the grants.
-- **Deploy folder:** The compose working folder of a client on the target host.
 - **Deploy root:** The folder of the deployer that holds the deploy folders.
 - **Image mount:** A mount of a `containers.run` request with the source `image:<id>`. The container gets a tar file of the image.
 - **Host job:** A slow operation that `hostops` runs in a transient systemd unit.
@@ -24,10 +20,14 @@
   the Docker Engine.
 - **DC-03** — pip in the postinst installs the runtime dependencies. It needs access to github.com and pypi.org.
 
-### 1.2 Constraint map
+### 1.2 PRD map
 
-| Constraint | DESIGN items |
+| Entry | DESIGN items |
 | --- | --- |
+| D-01 | AC-01, 6.1 |
+| D-02 | AC-01, 6.1 |
+| D-03 | 6.1, 8.1 |
+| D-04 | 6.1, 8.1 |
 | C-01 | 3, 6.1, 8.3 |
 | C-02 | 8.1 |
 | C-03 | 5.1, 9.3 |
