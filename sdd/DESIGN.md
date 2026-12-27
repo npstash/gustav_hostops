@@ -378,7 +378,7 @@ Do not set ACLs on the deploy folders, the grants files, the compose files, the 
 
 | Component | Interface | Used by |
 | --- | --- | --- |
-| RPC server | Accept a connection, identify the caller, read the grants, give each request to its method, write the audit line | systemd socket |
+| RPC server (`peercred-rpc`) | Accept a connection, identify the caller, read the grants, give each request to its method, write the audit line | systemd socket |
 | Methods | Check the parameters and one grant entry, do the request, give the result | RPC server |
 | Container runner | Run a checked `containers.run` request and send its output | Methods |
 | Image exporter | Give a read-only tar file of an image, and delete it | Container runner |
