@@ -578,7 +578,7 @@ The line never contains an `env` value.
 
 | Item | Value |
 | --- | --- |
-| Hardware | ASUS NUC 15 (NUC15CRSU5), Intel Core Ultra 5 225H, 30 GiB RAM |
+| Hardware | Intel Core Ultra 5 225H, 30 GiB RAM |
 | OS | Ubuntu 26.04.1 LTS, kernel 7.0 |
 | systemd | 259 |
 | Container runtime | Docker 29.1.3, containerd image store, cgroup v2 with the systemd driver |
