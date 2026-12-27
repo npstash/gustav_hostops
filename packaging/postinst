@@ -46,9 +46,9 @@ if [ -f "$CONFIG" ]; then
 else
     cat <<MSG
 gustav-hostops: the configuration $CONFIG does not exist. The units stay disabled. Do these steps:
-  1. Write $CONFIG with the keys of section 8.3 "Configuration and files on the target host"
-     of the design: https://github.com/npstash/gustav_hostops/blob/main/sdd/DESIGN.md
-     Only deploy_root is required: the deploy root of the deployer.
+  1. Write $CONFIG, a YAML mapping. The key deploy_root is required: the absolute path of
+     the deploy root of the deployer. The grants folder of each caller must be in this folder.
+     The other keys are optional: grants_folder, socket, exports, docker_url, limits.
   2. systemctl enable --now $UNITS
 MSG
 fi

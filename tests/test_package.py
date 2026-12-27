@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from gustav_hostops.config import KEYS
+
 PROJECT = Path(__file__).resolve().parent.parent
 PACKAGE = "gustav-hostops"
 VERSION = (PROJECT / "packaging" / "VERSION").read_text().strip()
@@ -104,8 +106,11 @@ def test_maintainer_scripts(scripts: Path) -> None:
                  "systemctl restart $UNITS"):
         assert line in postinst, line
     assert "CONFIG=/etc/gustav-hostops/hostops.yaml" in postinst
-    # The steps without a configuration name the documentation of the keys; the script never writes a deploy root.
-    assert "Write $CONFIG with the keys of section 8.3" in postinst and "example" not in postinst
+    # The steps without a configuration name each key and no other document; the script never writes a deploy root.
+    steps = postinst[postinst.index("Do these steps:"):]
+    assert "The key deploy_root is required" in steps and "example" not in postinst
+    assert not [key for key in KEYS if key not in steps]
+    assert "http" not in steps and "section" not in steps
     assert "deploy_root:" not in postinst
     # pip runs after the venv, and the user exists before the tmpfiles entry needs its group.
     assert postinst.index("python3 -m venv") < postinst.index("pip install") < \
