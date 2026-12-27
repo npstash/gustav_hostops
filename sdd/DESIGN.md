@@ -79,8 +79,8 @@ A process that `docker exec` starts in a container gets the identity of that con
 
 ## 3. System context (C4 level 1)
 
-System boundary: inside are `hostops` and the client library. Near but outside are the library `peercred-rpc`,
-the grants files in the deploy folders, the Docker Engine, systemd and APT.
+System boundary: inside are `hostops` and the client library. Near but outside are the grants files in the deploy
+folders, the Docker Engine, systemd and APT.
 
 ```mermaid
 flowchart TD
@@ -151,10 +151,10 @@ flowchart TD
     HJ -->|transient units, systemd-run| Y[systemd]
 ```
 
-- **RPC server:** the server of `peercred-rpc`. It accepts the connections on the socket of the socket unit,
-  identifies each caller, reads the grants of the caller, writes the audit lines and gives each request to its
-  method. Its configuration comes from the configuration file: see section 8.3. It refuses each caller container
-  with the label `gustav.hostops.caller`. See AC-01 and KF-01.
+- **RPC server:** the server that the library `peercred-rpc` provides. It accepts the connections on the socket of
+  the socket unit, identifies each caller, reads the grants of the caller, writes the audit lines and gives each
+  request to its method. Its configuration comes from the configuration file: see section 8.3. It refuses each
+  caller container with the label `gustav.hostops.caller`. See AC-01 and KF-01.
 - **Methods:** one JSON-RPC method for each operation. A method reads its parameters and checks them against one
   grant entry. Then it gives the request to its component.
 - **Container runner:** creates the containers of `containers.run`. It applies the fixed constraints of section
@@ -175,11 +175,11 @@ flowchart TD
   the command line from each `exec` event. See "Events" in section 6.1.
 - **Container control:** starts, stops and restarts a granted container. A stop and a restart wait
   `STOP_TIMEOUT_S` (30 s) before Docker kills the container. It reads a granted file from a container.
-- **Path guard:** the path guard of `peercred-rpc` in the context of each request. It checks each host path that
-  `hostops` reads, runs or gives to a container: no link, the file type, the owner, no write access for other
-  users, and no writable mount of a container, also of a stopped one. With the option "parents", it also checks
-  each parent folder up to `/`: no link, no write access for other users, and the owner root or the expected
-  owner. It uses the mount list of the RPC server; the check of a `containers.run` mount source reads a new
+- **Path guard:** the path guard that the library `peercred-rpc` provides, in the context of each request. It checks
+  each host path that `hostops` reads, runs or gives to a container: no link, the file type, the owner, no write
+  access for other users, and no writable mount of a container, also of a stopped one. With the option "parents", it
+  also checks each parent folder up to `/`: no link, no write access for other users, and the owner root or the
+  expected owner. It uses the mount list of the RPC server; the check of a `containers.run` mount source reads a new
   list from the Docker Engine. `hostops` has no other implementation of these checks.
 
 ### 5.2 Client library
@@ -378,7 +378,7 @@ Do not set ACLs on the deploy folders, the grants files, the compose files, the 
 
 | Component | Interface | Used by |
 | --- | --- | --- |
-| RPC server | Accept a connection, identify the caller, read the grants, give each request to its method, write the audit line | systemd socket |
+| RPC server (`peercred-rpc`) | Accept a connection, identify the caller, read the grants, give each request to its method, write the audit line | systemd socket |
 | Methods | Check the parameters and one grant entry, do the request, give the result | RPC server |
 | Container runner | Run a checked `containers.run` request and send its output | Methods |
 | Image exporter | Give a read-only tar file of an image, and delete it | Container runner |
