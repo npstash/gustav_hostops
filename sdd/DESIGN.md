@@ -306,6 +306,8 @@ The fixed constraints apply to each container that `hostops` creates. No grant a
   one lock of `hostops`.
 
 A container that `hostops` creates has the label `gustav.hostops.caller`. Thus it cannot call `hostops` (AC-01).
+The label is a part of the interface: each other service of the host that identifies its callers by their labels
+must refuse a caller with this label.
 
 Read each `containers.run` grant entry as "can run any code with this image, user, network and mounts". A client
 can give any arguments to the image.
