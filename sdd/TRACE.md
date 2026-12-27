@@ -20,8 +20,15 @@ None.
 | DESIGN 6.1: Callers and grants | hostops | Methods | `src/gustav_hostops/methods.py` |
 | DESIGN 6.1: Fixed constraints of containers.run | hostops | Methods | `src/gustav_hostops/run_request.py` |
 | DESIGN 6.1: Fixed constraints of containers.run | hostops | Container runner | `src/gustav_hostops/container_runner.py` |
+| DESIGN 6.1: Fixed constraints of containers.run | hostops | Path guard | library `peercred-rpc` |
 | DESIGN 6.1: Events | hostops | Event watcher | `src/gustav_hostops/event_watcher.py` |
+| DESIGN 6.1: Package jobs | hostops | Host job runner | `src/gustav_hostops/host_jobs.py` |
+| DESIGN 6.1: Compose projects | hostops | Host job runner | `src/gustav_hostops/host_jobs.py` |
+| DESIGN 6.1: Compose projects | hostops | Path guard | library `peercred-rpc` |
+| DESIGN 6.1: Deploy scripts | hostops | Host job runner | `src/gustav_hostops/host_jobs.py` |
+| DESIGN 6.1: Deploy scripts | hostops | Path guard | library `peercred-rpc` |
 | DESIGN 6.2: RPC server | hostops | RPC server | library `peercred-rpc` |
+| DESIGN 6.2: RPC server | hostops | RPC server | `src/gustav_hostops/config.py` |
 | DESIGN 6.2: Methods | hostops | Methods | `src/gustav_hostops/methods.py` |
 | DESIGN 6.2: Methods | hostops | Methods | `src/gustav_hostops/run_request.py` |
 | DESIGN 6.2: Container runner | hostops | Container runner | `src/gustav_hostops/container_runner.py` |
