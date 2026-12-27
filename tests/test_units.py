@@ -80,7 +80,7 @@ def unit(name: str) -> configparser.ConfigParser:
     return parser
 
 
-def test_units_have_the_settings_of_the_design() -> None:
+def test_units_have_the_hardening_and_socket_settings() -> None:
     ops = unit("gustav-hostops.service")["Service"]
     for key, value in {"User": "root", "NoNewPrivileges": "yes", "StateDirectory": "gustav-hostops",
                        "StateDirectoryMode": "0700", "CapabilityBoundingSet": "CAP_DAC_READ_SEARCH",
