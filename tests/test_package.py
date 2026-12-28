@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from gustav_hostops.config import KEYS
+from maya_hostops.config import KEYS
 
 PROJECT = Path(__file__).resolve().parent.parent
-PACKAGE = "gustav-hostops"
+PACKAGE = "maya-hostops"
 VERSION = (PROJECT / "packaging" / "VERSION").read_text().strip()
 OPT = f"/opt/{PACKAGE}"
 
@@ -50,14 +50,14 @@ def contents(deb: Path) -> dict[str, tuple[str, str]]:
 
 def expected_files() -> set[str]:
     code = {f"{OPT}/src/{path.relative_to(PROJECT / 'src')}"
-            for path in (PROJECT / "src" / "gustav_hostops").rglob("*.py") if "__pycache__" not in path.parts}
+            for path in (PROJECT / "src" / "maya_hostops").rglob("*.py") if "__pycache__" not in path.parts}
     return code | {
         f"{OPT}/src/main.py",
         f"{OPT}/requirements.txt",
-        f"{OPT}/packaging/create-user.sh",
-        "/usr/lib/systemd/system/gustav-hostops.service",
-        "/usr/lib/systemd/system/gustav-hostops.socket",
-        "/usr/lib/tmpfiles.d/gustav-hostops.conf",
+        f"{OPT}/trusted_root.json",
+        "/usr/lib/systemd/system/maya-hostops.service",
+        "/usr/lib/systemd/system/maya-hostops.socket",
+        "/usr/lib/tmpfiles.d/maya-hostops.conf",
         f"/usr/share/doc/{PACKAGE}/copyright",
     }
 
@@ -78,12 +78,12 @@ def test_files_modes_and_owners(deb: Path) -> None:
     for path, (mode, owner) in entries.items():
         assert owner == "root/root", path
         assert mode[5] == "-" and mode[8] == "-", f"{path} is writable by the group or others: {mode}"
-        if mode.startswith("d") or path == f"{OPT}/packaging/create-user.sh":
+        if mode.startswith("d"):
             assert mode[1:] == "rwxr-xr-x", path
         else:
             assert mode == "-rw-r--r--", path
     assert not [path for path in entries if path.startswith("/etc")]          # the configuration is not in the package
-    unit = (PROJECT / "systemd" / "gustav-hostops.service").read_text()
+    unit = (PROJECT / "systemd" / "maya-hostops.service").read_text()
     assert f"ExecStart={OPT}/.venv/bin/python {OPT}/src/main.py " in unit     # the unit starts the installed code
 
 
@@ -97,29 +97,28 @@ def test_maintainer_scripts(scripts: Path) -> None:
     for line in ('[ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"',
                  'rm -rf "$VENV"',
                  '"$VENV/bin/python" -m pip install --no-input --disable-pip-version-check -r "$ROOT/requirements.txt"',
-                 '"$ROOT/packaging/create-user.sh"',
-                 "systemd-tmpfiles --create /usr/lib/tmpfiles.d/gustav-hostops.conf",
+                 "systemd-tmpfiles --create /usr/lib/tmpfiles.d/maya-hostops.conf",
                  "if [ ! -d /run/systemd/system ]; then",
                  "systemctl daemon-reload",
                  'if [ -f "$CONFIG" ]; then',
                  "systemctl enable $UNITS",
                  "systemctl restart $UNITS"):
         assert line in postinst, line
-    assert "CONFIG=/etc/gustav-hostops/hostops.yaml" in postinst
+    assert "CONFIG=/etc/maya-hostops/hostops.yaml" in postinst
     # The steps without a configuration name each key and no other document; the script never writes a deploy root.
     steps = postinst[postinst.index("Do these steps:"):]
-    assert "The key deploy_root is required" in steps and "example" not in postinst
+    assert "The keys deploy_root and image_accounts are required" in steps and "example" not in postinst
     assert not [key for key in KEYS if key not in steps]
     assert "http" not in steps and "section" not in steps
-    assert "deploy_root:" not in postinst
-    # pip runs after the venv, and the user exists before the tmpfiles entry needs its group.
+    assert "> \"$CONFIG\"" not in postinst
+    # pip runs after the venv.
     assert postinst.index("python3 -m venv") < postinst.index("pip install") < \
-        postinst.index("create-user.sh") < postinst.index("systemd-tmpfiles")
+        postinst.index("systemd-tmpfiles")
     prerm = (scripts / "prerm").read_text()
     assert "systemctl stop $UNITS" in prerm and "systemctl disable $UNITS" in prerm
-    assert 'UNITS="gustav-hostops.service gustav-hostops.socket"' in prerm
+    assert 'UNITS="maya-hostops.service maya-hostops.socket"' in prerm
     postrm = (scripts / "postrm").read_text()
-    assert 'rm -rf "$ROOT/.venv"' in postrm and "rm -rf /var/lib/gustav-hostops" in postrm
+    assert 'rm -rf "$ROOT/.venv"' in postrm and "rm -rf /var/lib/maya-hostops" in postrm
     assert 'if [ "$1" = purge ]; then' in postrm
     commands = [line for line in postrm.splitlines() if not line.lstrip().startswith("#")]
     assert not [line for line in commands if "/etc" in line]                  # purge keeps the configuration

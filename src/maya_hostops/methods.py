@@ -9,17 +9,17 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import ClassVar
 
-from peercred_rpc import (NO_RESPONSE, CallContext, Failed, GrantEntry, GrantForm, InvalidGrant, InvalidParams,
+from maya_peercred_rpc import (NO_RESPONSE, CallContext, Failed, GrantEntry, GrantForm, InvalidGrant, InvalidParams,
                           JsonValue, Method, NoResponse, NotGranted, Params, RequestMethod, Stream, StreamMethod,
                           is_clean_absolute)
 
-from gustav_hostops import host_jobs
-from gustav_hostops.container_control import ACTIONS, NAME_PATTERN, ContainerControl
-from gustav_hostops.container_runner import ContainerRunner, caller_label
-from gustav_hostops.docker_engine import DockerEngine, EngineError
-from gustav_hostops.event_watcher import EventWatcher
-from gustav_hostops.host_jobs import HostJobRunner, JobResult
-from gustav_hostops.run_request import (RunRequest, SourceCheck, covering_entry, parse_run_grant,
+from maya_hostops import host_jobs
+from maya_hostops.container_control import ACTIONS, NAME_PATTERN, ContainerControl
+from maya_hostops.container_runner import ContainerRunner, caller_label
+from maya_hostops.docker_engine import DockerEngine, EngineError
+from maya_hostops.event_watcher import EventWatcher
+from maya_hostops.host_jobs import HostJobRunner, JobResult
+from maya_hostops.run_request import (RunRequest, SourceCheck, covering_entry, parse_run_grant,
                                         parse_run_request)
 
 ENV_KEYS = frozenset({"Env"})
@@ -319,6 +319,23 @@ class PackagesAutoremove(RequestMethod[None]):
         return package_result(self._jobs, result, context)
 
 
+class HostReboot(RequestMethod[None]):
+    name: ClassVar[str] = "host.reboot"
+    grant_form = GrantForm.FLAG
+
+    def __init__(self, ops: HostOperations) -> None:
+        self._jobs = ops.jobs
+
+    def parse(self, params: Params) -> None:
+        return None
+
+    def call(self, params: None, context: CallContext) -> JsonValue:
+        require_flag(context)
+        result = self._jobs.schedule_reboot()
+        context.audit(exit_code=result.exit_code)
+        return job_result(result)
+
+
 def package_result(jobs: HostJobRunner, result: JobResult, context: CallContext) -> JsonValue:
     """The job result with reboot_required: the reboot marker of apt after the job."""
     reboot = jobs.reboot_required()
@@ -328,9 +345,9 @@ def package_result(jobs: HostJobRunner, result: JobResult, context: CallContext)
 
 METHODS: tuple[type[ContainersList | ImagesList | ContainersWatch | ContainersControl | ContainersRun
                      | ContainersReadFile | ComposeUpdateServices | DeployRunScript | PackagesUpgrade
-                     | PackagesAutoremove], ...] = (
+                     | PackagesAutoremove | HostReboot], ...] = (
     ContainersList, ImagesList, ContainersWatch, ContainersControl, ContainersRun, ContainersReadFile,
-    ComposeUpdateServices, DeployRunScript, PackagesUpgrade, PackagesAutoremove)
+    ComposeUpdateServices, DeployRunScript, PackagesUpgrade, PackagesAutoremove, HostReboot)
 
 
 def hostops_methods(ops: HostOperations) -> dict[str, Method]:

@@ -1,4 +1,4 @@
-# Design — gustav_hostops
+# Design — maya_hostops
 
 **SDD template version:** 2
 
@@ -46,7 +46,7 @@
 - **Requirements:** none
 - **ADRs:** none
 
-A caller gives no identity and no secret in a request. The RPC server of `peercred-rpc` identifies the caller of each
+A caller gives no identity and no secret in a request. The RPC server of `maya-peercred-rpc` identifies the caller of each
 connection from facts of the kernel and of the Docker Engine. `hostops` has no other implementation of the identification.
 
 ```mermaid
@@ -71,8 +71,17 @@ The RPC server refuses the caller in these cases:
 - The container does not run, or its root file system is writable.
 - The container runs as root, or it adds the group 0.
 - The container has neither `no-new-privileges` nor a drop of all capabilities.
-- The container has the label `gustav.hostops.caller`: `hostops` created it.
+- The container has the label `maya.hostops.caller`: `hostops` created it.
 - The container has no compose labels.
+- The image of the container has no valid signature of the repository that the grants files name.
+
+Each local process can connect to the socket. The signature check has these parts:
+
+- The key `image.repository` in the grants files names the GitHub repository of the image.
+- The configuration names the GitHub accounts that can own such a repository: see section 8.3.
+- The file `image-signature.json` in the grants folder is the GitHub artifact attestation of the image. The workflow
+  `.github/workflows/release-image.yml` of the repository makes it for a tag.
+- The check needs no network. It uses the Sigstore root keys of the package. No setting turns it off.
 
 A process that `docker exec` starts in a container gets the identity of that container. Thus a caller needs
 `no-new-privileges` or no capabilities: a process that gets root in the container is refused.
@@ -84,7 +93,7 @@ folders, the Docker Engine, systemd and APT.
 
 ```mermaid
 flowchart TD
-    C[Service container<br/><i>gustav_agent_broker, gustav_security_scanner</i>] -->|host operations, JSON-RPC, Unix socket| S[gustav_hostops<br/><i>this system</i>]
+    C[Service container<br/><i>a client of hostops</i>] -->|host operations, JSON-RPC, Unix socket| S[maya_hostops<br/><i>this system</i>]
     D[Deployer<br/><i>person or agent</i>] -->|writes| G[(Grants files<br/><i>in the deploy folders</i>)]
     S -->|reads| G
     S -->|inspects, creates and controls containers, Engine API| E[Docker Engine<br/><i>external system</i>]
@@ -93,7 +102,7 @@ flowchart TD
     class D,G,Y,A external
 ```
 
-- **Service container:** a gustav service. It calls `hostops` through the client library.
+- **Service container:** a service that calls `hostops` through the client library.
 - **Deployer:** deploys the containers and writes the grants files through `prepare.sh`.
 - **Docker Engine:** gives the labels and mounts of the callers, and runs the containers that `hostops` creates.
 - **Grants files:** the grants of each client, in its deploy folder.
@@ -105,11 +114,11 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph C[Service container]
-        L[Client library<br/><i>Python, gustav_hostops_client</i>]
+        L[Client library<br/><i>Python, maya_hostops_client</i>]
     end
-    L -->|JSON-RPC 2.0, /run/gustav/hostops.sock| H
-    subgraph S[gustav_hostops]
-        H[hostops<br/><i>Python, peercred-rpc, systemd unit, root</i>]
+    L -->|JSON-RPC 2.0, /run/maya/hostops.sock| H
+    subgraph S[maya_hostops]
+        H[hostops<br/><i>Python, maya-peercred-rpc, systemd unit, root</i>]
     end
     H -->|inspects, creates, controls containers, Engine API| E[Docker Engine]
     H -->|reads| G[(Grants files<br/><i>in the deploy folders</i>)]
@@ -118,10 +127,10 @@ flowchart TD
 ```
 
 - **hostops:** identifies each caller and does the operations that the grants of the caller allow. It runs as root: see DC-01.
-  Its code is Python, in `src/gustav_hostops/`, with the start file `src/main.py`.
+  Its code is Python, in `src/maya_hostops/`, with the start file `src/main.py`.
 - **Client library:** the typed client of each method of the protocol, blocking and with asyncio. It has no
-  dependencies. The wheel `gustav-hostops-client` holds it. A verified fake for the tests of a client is in it.
-  Its code is Python, in `src/gustav_hostops_client/`.
+  dependencies. The wheel `maya-hostops-client` holds it. A verified fake for the tests of a client is in it.
+  Its code is Python, in `src/maya_hostops_client/`.
 - **Grants files:** `hostops-grants.yaml` and `hostops-grants.override.yaml` in the deploy folder of each client.
   See section 8.1.
 
@@ -132,13 +141,13 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph H[hostops]
-        RS[RPC server<br/><i>peercred-rpc</i>] --> ME[Methods]
+        RS[RPC server<br/><i>maya-peercred-rpc</i>] --> ME[Methods]
         ME --> CR[Container runner]
         CR --> IE[Image exporter]
         ME --> HJ[Host job runner]
         ME --> EW[Event watcher]
         ME --> CC[Container control]
-        ME --> PG[Path guard<br/><i>peercred-rpc</i>]
+        ME --> PG[Path guard<br/><i>maya-peercred-rpc</i>]
         CR --> PG
     end
     RS -->|inspect, events, Engine API| E[Docker Engine]
@@ -151,23 +160,24 @@ flowchart TD
     HJ -->|transient units, systemd-run| Y[systemd]
 ```
 
-- **RPC server:** the server that the library `peercred-rpc` provides. It accepts the connections on the socket of
+- **RPC server:** the server that the library `maya-peercred-rpc` provides. It accepts the connections on the socket of
   the socket unit, identifies each caller, reads the grants of the caller, writes the audit lines and gives each
   request to its method. Its configuration comes from the configuration file: see section 8.3. It refuses each
-  caller container with the label `gustav.hostops.caller`. See AC-01 and KF-01.
+  caller container with the label `maya.hostops.caller`. See AC-01 and KF-01.
 - **Methods:** one JSON-RPC method for each operation. A method reads its parameters and checks them against one
   grant entry. Then it gives the request to its component.
 - **Container runner:** creates the containers of `containers.run`. It applies the fixed constraints of section
   6.1. It pulls a missing image of a granted repository. See KF-02. At the start of `hostops`, it removes each
-  container with the label `gustav.hostops.caller`: the containers of a former run.
+  container with the label `maya.hostops.caller`: the containers of a former run.
 - **Image exporter:** exports an image to a tar file of mode `0444` for a mount source `image:<id>`. It deletes
   the file when the container stops.
-  - The file is in the state folder of the unit, `/var/lib/gustav-hostops/exports/`: see DC-02.
+  - The file is in the state folder of the unit, `/var/lib/maya-hostops/exports/`: see DC-02.
   - It exports each image once for each request, by its full image ID. Two mount sources with different prefixes
     of one ID get the same file.
   - At the start of `hostops`, it deletes each tar file of a former run.
 - **Host job runner:** runs the slow operations in transient systemd units: `compose.update_services`,
-  `deploy.run_script`, `packages.upgrade` and `packages.autoremove`.
+  `deploy.run_script`, `packages.upgrade`, `packages.autoremove` and `host.reboot`.
+  - `host.reboot` only starts a timer: see "Reboot" in section 6.1. These settings apply to the other jobs.
   - It starts each job with `systemd-run --wait --pipe --collect` and stdin from `/dev/null`. The unit stops after
     `JOB_TIMEOUT_S` (3600 s).
   - It keeps the last `JOB_OUTPUT_MAX` (1 MiB) of stdout and stderr together.
@@ -175,7 +185,7 @@ flowchart TD
   the command line from each `exec` event. See "Events" in section 6.1.
 - **Container control:** starts, stops and restarts a granted container. A stop and a restart wait
   `STOP_TIMEOUT_S` (30 s) before Docker kills the container. It reads a granted file from a container.
-- **Path guard:** the path guard that the library `peercred-rpc` provides, in the context of each request. It checks
+- **Path guard:** the path guard that the library `maya-peercred-rpc` provides, in the context of each request. It checks
   each host path that `hostops` reads, runs or gives to a container: no link, the file type, the owner, no write
   access for other users, and no writable mount of a container, also of a stopped one. With the option "parents", it
   also checks each parent folder up to `/`: no link, no write access for other users, and the owner root or the
@@ -195,7 +205,7 @@ flowchart TD
   - The client has these time limits: `CLIENT_CONNECT_TIMEOUT_S` (10 s), `CLIENT_REQUEST_TIMEOUT_S` (60 s),
     `CLIENT_JOB_TIMEOUT_S` (7500 s) and `CLIENT_RUN_MARGIN_S` (300 s). `containers.watch` has no time limit.
 - The client has no dependencies. It does not use the code of `hostops`.
-- **Fake:** `gustav_hostops_client.fake`: a fake client on an in-memory host state. It checks the parameters as
+- **Fake:** `maya_hostops_client.fake`: a fake client on an in-memory host state. It checks the parameters as
   the daemon does. The contract tests run the same tests against the fake and against the real client with
   `hostops`.
 
@@ -223,8 +233,9 @@ These rules apply to each method:
 
 A client service needs these settings:
 
-- Run the container as `gustav`, with `no-new-privileges` and a read-only root file system.
-- Mount `/run/gustav` read-only at `/run/gustav`.
+- Run the container as a user other than root, with `no-new-privileges` and a read-only root file system.
+- Mount `/run/maya` read-only at `/run/maya`.
+- Publish the image from the release workflow, with its attestation. Put the attestation into the grants folder.
 - Open its own connection for each call. Keep the connection of a stream method open until the end of the stream.
 
 | Container | Method | Description |
@@ -239,25 +250,28 @@ A client service needs these settings:
 | hostops | `deploy.run_script` | Run `<folder>/deploy.sh` of a deploy folder. The grant entry gives the folder. Start the script as root in a transient unit. The script runs itself again as the owner of the folder. See "Deploy scripts" below. |
 | hostops | `packages.upgrade` | Run `apt-get update`, then `apt-get install --only-upgrade -y` for the requested packages, in one transient unit. Run the install only if the update succeeds. Use the apt options of "Package jobs" below. The grant `{}` allows the method. Give the exit code, the output and `reboot_required`. |
 | hostops | `packages.autoremove` | Run `apt-get autoremove --purge -y` in a transient unit. It removes each package that apt marks as removable, e.g. old kernels. Use the apt options of "Package jobs" below. The grant `{}` allows the method. Give the exit code, the output and `reboot_required`. |
+| hostops | `host.reboot` | Start a timer that reboots the host. The grant `{}` allows the method. Give the exit code and the output of the start of the timer. See "Reboot" below. |
 
 #### Callers and grants
 
-`peercred-rpc` identifies the caller of each connection (AC-01) and reads its grants (KF-01). `hostops` gives it these
+`maya-peercred-rpc` identifies the caller of each connection (AC-01) and reads its grants (KF-01). `hostops` gives it these
 values:
 
 - The daemon name `hostops`: the grants files are `hostops-grants.yaml` and `hostops-grants.override.yaml`.
-- The refused label `gustav.hostops.caller`: a container that `hostops` created cannot call `hostops`.
+- The refused label `maya.hostops.caller`: a container that `hostops` created cannot call `hostops`.
+- The GitHub accounts of the configuration file and the Sigstore root keys of the package: see AC-01.
 - The deploy root and the pattern of the grants folder from the configuration file. The default pattern is the
   compose working folder of the caller.
-- A method with the grant form "flag" for `containers.list`, `images.list`, `packages.upgrade` and
-  `packages.autoremove`. Each other method has a list of entries. `hostops` checks each entry when the server
+- A method with the grant form "flag" for `containers.list`, `images.list`, `packages.upgrade`,
+  `packages.autoremove` and `host.reboot`. Each other method has a list of entries. `hostops` checks each entry when the server
   reads the grants file. An entry that is not valid makes the complete file not valid.
 
-`peercred-rpc` refuses each request of a caller in these cases:
+`maya-peercred-rpc` refuses each request of a caller in these cases:
 
 - The grants folder is not in `deploy_root`, is a link, or another user can write it.
 - A grants file is a link, belongs to a user other than the owner of the folder, or another user can write it.
 - A grants file is not valid, e.g. it has an unknown method.
+- The image of the caller has no valid signature: see AC-01.
 - A container has a writable mount of a grants file, of the grants folder or of a parent of it.
 
 A changed grants file takes effect at the next request.
@@ -277,12 +291,12 @@ The fixed constraints apply to each container that `hostops` creates. No grant a
 - Make each bind mount non-recursive. Mount each `image:` source read-only.
 - Mount each `tmpfs` path with the options `rw,nosuid,nodev`.
 - Use the entrypoint of the image.
-- Set the labels only in `hostops`. Set the label `gustav.hostops.caller` to `<service>@<deploy folder>` of the
+- Set the labels only in `hostops`. Set the label `maya.hostops.caller` to `<service>@<deploy folder>` of the
   caller. Use it to count the containers of a caller and to remove the containers after a restart of `hostops`.
 - Limit the memory to `RUN_MEMORY_MAX` (2 GiB) without swap. Limit the CPUs to `RUN_CPUS_MAX` (2 CPUs).
 - Limit the process count to `RUN_PIDS_MAX` (256).
 - Limit the containers of a caller to `RUN_CONCURRENT_MAX` (1). The Docker Engine counts them: each container
-  with the label `gustav.hostops.caller=<caller>` that did not stop. A lock for each caller keeps two requests of
+  with the label `maya.hostops.caller=<caller>` that did not stop. A lock for each caller keeps two requests of
   one caller from both passing the count.
 - Use the log driver `none`. The output goes to the caller only through the attach to the container.
 - Copy no proxy configuration of the Docker client of root into the container.
@@ -297,7 +311,7 @@ The fixed constraints apply to each container that `hostops` creates. No grant a
   - if the real path of the Docker socket or of the containerd socket is not in `/run`.
 
   A non-recursive bind of `/` does not show the separate mounts below it. Thus it does not show the sockets and
-  `/run/gustav` in the tmpfs `/run`.
+  `/run/maya` in the tmpfs `/run`.
 - Check each host mount source with the path guard. Refuse a source that is a link, that is not a file or a
   folder, or that a user other than its owner can write. Refuse it if a container can write it, or a parent of
   it, through a mount. Such a container can put a link in place of the source after the check, before Docker
@@ -305,7 +319,7 @@ The fixed constraints apply to each container that `hostops` creates. No grant a
   mounts from the Docker Engine, not from the cache of the server. Do the check, the creation and the start under
   one lock of `hostops`.
 
-A container that `hostops` creates has the label `gustav.hostops.caller`. Thus it cannot call `hostops` (AC-01).
+A container that `hostops` creates has the label `maya.hostops.caller`. Thus it cannot call `hostops` (AC-01).
 The label is a part of the interface: each other service of the host that identifies its callers by their labels
 must refuse a caller with this label.
 
@@ -335,12 +349,18 @@ Docker writes the command line of `docker exec` into the action of each `exec` e
 The package names of `packages.upgrade` are arguments of the command, not shell text.
 
 After the unit stops, `reboot_required` is `true` if the file `/run/reboot-required` exists on the host. apt
-writes this file when an installed package needs a reboot. The method never reboots the host.
+writes this file when an installed package needs a reboot. These methods never reboot the host.
+
+#### Reboot
+
+`host.reboot` starts a transient timer unit with `systemd-run --on-active`. The timer runs `systemctl reboot` after
+`REBOOT_DELAY_S` (5 s). Thus the caller gets its response before the reboot. The method does not check
+`reboot_required`: the caller selects the time and the reason.
 
 #### Compose projects
 
 `compose.update_services` finds the folder and the compose files of a project in the labels of its containers.
-It ignores each container with the label `gustav.hostops.caller`: the image of such a container can give compose
+It ignores each container with the label `maya.hostops.caller`: the image of such a container can give compose
 labels. The containers of the project must agree on the folder and the files.
 
 The method refuses the request in these cases:
@@ -380,21 +400,21 @@ Do not set ACLs on the deploy folders, the grants files, the compose files, the 
 
 | Component | Interface | Used by |
 | --- | --- | --- |
-| RPC server (`peercred-rpc`) | Accept a connection, identify the caller, read the grants, give each request to its method, write the audit line | systemd socket |
+| RPC server (`maya-peercred-rpc`) | Accept a connection, identify the caller, read the grants, give each request to its method, write the audit line | systemd socket |
 | Methods | Check the parameters and one grant entry, do the request, give the result | RPC server |
 | Container runner | Run a checked `containers.run` request and send its output | Methods |
 | Image exporter | Give a read-only tar file of an image, and delete it | Container runner |
 | Host job runner | Run a command in a transient systemd unit and give its output and exit code | Methods |
 | Event watcher | Send the events of one container | Methods |
 | Container control | Start, stop or restart a container. Read a file from a container | Methods |
-| Path guard (`peercred-rpc`) | Check a host path and, as an option, its parents. Give the owner of the path | Methods, container runner |
+| Path guard (`maya-peercred-rpc`) | Check a host path and, as an option, its parents. Give the owner of the path | Methods, container runner |
 | Client | One call for each method of the protocol, blocking or with asyncio | Client services |
 
 ## 7. Key flows
 
 ### KF-01 — Request of a caller
 
-- **Story, requirements or operations:** `containers.list`, `images.list`, `containers.watch`, `containers.control`, `containers.run`, `containers.read_file`, `compose.update_services`, `deploy.run_script`, `packages.upgrade`, `packages.autoremove`
+- **Story, requirements or operations:** `containers.list`, `images.list`, `containers.watch`, `containers.control`, `containers.run`, `containers.read_file`, `compose.update_services`, `deploy.run_script`, `packages.upgrade`, `packages.autoremove`, `host.reboot`
 
 ```mermaid
 sequenceDiagram
@@ -500,9 +520,11 @@ Each client has two levels of grants files:
 `prepare.sh` copies both files into the deploy folder and replaces the variables with the values of `.env`. The
 entries of the override file add to the entries of the base file.
 
-One key for each method. The value is a list of entries, or `{}` for a method without power arguments:
+One key for each method. The value is a list of entries, or `{}` for a method without power arguments. The key
+`image.repository` is not a method: it names the repository of the image (AC-01).
 
 ```yaml
+image.repository: <account>/<repository>
 containers.run:
   - image: <repository>            # each tag and digest is allowed
     user: <uid>[:<gid>]            # optional; default: the UID of the caller; never 0
@@ -525,6 +547,7 @@ deploy.run_script:
   - {folder: <deploy folder>}
 packages.upgrade: {}
 packages.autoremove: {}
+host.reboot: {}
 ```
 
 ### 8.2 Requests and responses
@@ -534,15 +557,16 @@ response, except an error (section 6.1). The connection closes after a stream me
 
 ### 8.3 Configuration and files on the target host
 
-The configuration file `/etc/gustav-hostops/hostops.yaml` is a YAML mapping with these keys. Other keys are errors.
+The configuration file `/etc/maya-hostops/hostops.yaml` is a YAML mapping with these keys. Other keys are errors.
 The option `--config` of the daemon gives another file.
 
 | Key | Required | Default | Meaning |
 | --- | --- | --- | --- |
 | `deploy_root` | yes | none | The grants folder of each caller must be in this folder: the deploy root of the deployer, e.g. `/home/<deployer>/containers`. An absolute normalized path. |
-| `grants_folder` | no | `{deploy_folder}` | The pattern of the grants folder of a caller. Fields: `{deploy_root}`, `{deploy_folder}`, `{project}`, `{service}`. `peercred-rpc` defines them. |
-| `socket` | no | none | An absolute normalized path binds a new socket, e.g. `/run/gustav/hostops.sock`. Without it, the daemon takes the socket of the socket unit. |
-| `exports` | no | `/var/lib/gustav-hostops/exports` | The folder of the image tar files of `containers.run`. See DC-02. An absolute normalized path. |
+| `image_accounts` | yes | none | The GitHub accounts whose signed images can call `hostops`: a list with one account or more. |
+| `grants_folder` | no | `{deploy_folder}` | The pattern of the grants folder of a caller. Fields: `{deploy_root}`, `{deploy_folder}`, `{project}`, `{service}`. `maya-peercred-rpc` defines them. |
+| `socket` | no | none | An absolute normalized path binds a new socket, e.g. `/run/maya/hostops.sock`. Without it, the daemon takes the socket of the socket unit. |
+| `exports` | no | `/var/lib/maya-hostops/exports` | The folder of the image tar files of `containers.run`. See DC-02. An absolute normalized path. |
 | `docker_url` | no | `unix:///run/docker.sock` | The Docker Engine API. |
 | `limits` | no | each limit has its default | The limits of the server: a mapping with the keys below. Each key is optional. |
 | `limits.request_size_max` | no | `REQUEST_SIZE_MAX` (65536 bytes) | Section 11. |
@@ -553,19 +577,19 @@ The option `--config` of the daemon gives another file.
 
 | Path | Owner, mode | Content |
 | --- | --- | --- |
-| `/opt/gustav-hostops/` | root, not writable by others | Code (`src/`), `requirements.txt`, `packaging/create-user.sh` and venv (`.venv/`) of the daemon. Readable by all users, so that a host scan covers it. |
-| User and group `gustav` | system user, locked password, home `0750` | The user of the client containers and the group of the socket. `packaging/create-user.sh` makes them. It stops if `gustav` is in the group `docker`, `sudo` or `admin`. The package owns them. |
-| `/etc/gustav-hostops/hostops.yaml` | root | The configuration. |
-| `/usr/lib/systemd/system/gustav-hostops.service`, `gustav-hostops.socket` | root | The units. |
-| `/usr/lib/tmpfiles.d/gustav-hostops.conf` | root | The tmpfiles entry of `/run/gustav`. A file of the same name in `/etc/tmpfiles.d/` replaces it. |
-| `/run/gustav/` | root:gustav, `0750` | The folder of the sockets of the gustav host daemons. This project owns it. Other daemons put their sockets into it through their configuration. The socket `hostops.sock` has mode `0660` and group `gustav`. |
-| `/var/lib/gustav-hostops/exports/` | root, `0700` | The image tar files of `containers.run`. |
-| `<deploy folder>/hostops-grants*.yaml` | deployer | The grants of a client. |
+| `/opt/maya-hostops/` | root, not writable by others | Code (`src/`), `requirements.txt`, the Sigstore root keys (`trusted_root.json`) and venv (`.venv/`) of the daemon. Readable by all users, so that a host scan covers it. |
+| `/etc/maya-hostops/hostops.yaml` | root | The configuration. |
+| `/usr/lib/systemd/system/maya-hostops.service`, `maya-hostops.socket` | root | The units. |
+| `/usr/lib/tmpfiles.d/maya-hostops.conf` | root | The tmpfiles entry of `/run/maya`. A file of the same name in `/etc/tmpfiles.d/` replaces it. |
+| `/run/maya/` | root:root, `0755` | The folder of the sockets of the host daemons. This project owns it. Other daemons put their sockets into it through their configuration. The socket `hostops.sock` has mode `0666`: see AC-01. |
+| `/var/lib/maya-hostops/exports/` | root, `0700` | The image tar files of `containers.run`. |
+| `<grants folder>/hostops-grants*.yaml` | deployer | The grants of a client. |
+| `<grants folder>/image-signature.json` | deployer | The attestation of the image of a client. |
 
 ### 8.4 Audit line
 
-`peercred-rpc` writes one journald line for each request: `AUDIT <JSON object>` on stdout of the daemon. Read the
-lines with `journalctl -u gustav-hostops.service | grep AUDIT`. The
+`maya-peercred-rpc` writes one journald line for each request: `AUDIT <JSON object>` on stdout of the daemon. Read the
+lines with `journalctl -u maya-hostops.service | grep AUDIT`. The
 object has the keys `time`, `daemon`, `op`, `caller`, `details` and `result`. `hostops` adds these details:
 
 - the power arguments and the free arguments that are not secret;
@@ -590,8 +614,8 @@ The line never contains an `env` value.
 
 | Unit | User | Main settings |
 | --- | --- | --- |
-| `gustav-hostops.service` | root | `CapabilityBoundingSet=CAP_DAC_READ_SEARCH`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ProtectHome=read-only`, `StateDirectory=gustav-hostops` with mode `0700`, `PrivateTmp=yes`, `SystemCallFilter=@system-service`, `IPAddressDeny=any`, `LimitCORE=0`. The slow operations run in transient units without this hardening. |
-| `gustav-hostops.socket` | — | Makes the socket `/run/gustav/hostops.sock`: `SocketMode=0660`, `SocketGroup=gustav`. The socket stays when the daemon restarts. |
+| `maya-hostops.service` | root | `CapabilityBoundingSet=CAP_DAC_READ_SEARCH`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ProtectHome=read-only`, `StateDirectory=maya-hostops` with mode `0700`, `PrivateTmp=yes`, `SystemCallFilter=@system-service`, `IPAddressDeny=any`, `LimitCORE=0`. The slow operations run in transient units without this hardening. |
+| `maya-hostops.socket` | — | Makes the socket `/run/maya/hostops.sock`: `SocketMode=0666`, `SocketGroup=root`. The socket stays when the daemon restarts. |
 
 The service unit also sets `PrivateDevices=yes`, `ProtectKernelTunables=yes`, `ProtectKernelModules=yes`,
 `ProtectKernelLogs=yes`, `ProtectControlGroups=yes`, `ProtectClock=yes`, `ProtectHostname=yes`,
@@ -600,7 +624,7 @@ The service unit also sets `PrivateDevices=yes`, `ProtectKernelTunables=yes`, `P
 
 - `CAP_DAC_READ_SEARCH` lets `hostops` read the grants files, the compose files, the env files and `deploy.sh` of
   other users. `ProtectHome=read-only` lets it see them.
-- The containers mount `/run/gustav` read-only. A read-only mount does not prevent a connection to a socket.
+- The containers mount `/run/maya` read-only. A read-only mount does not prevent a connection to a socket.
 
 ### 9.3 Dependencies
 
@@ -608,7 +632,7 @@ The service unit also sets `PrivateDevices=yes`, `ProtectKernelTunables=yes`, `P
 | --- | --- | --- |
 | Python 3.12 to 3.14 (`python3`, `python3-venv`), own venv | hostops | Runtime |
 | Python 3.11 or later | client library | Runtime |
-| `peercred-rpc` | hostops | RPC server, peer identification, grants loader, path guard, audit log |
+| `maya-peercred-rpc` | hostops | RPC server, peer identification, grants loader, path guard, audit log |
 | Docker Engine API | hostops | Operations |
 | Docker SDK for Python | hostops | Engine API |
 | PyYAML (`safe_load` only) | hostops | Compose files, configuration |
@@ -618,21 +642,21 @@ The service unit also sets `PrivateDevices=yes`, `ProtectKernelTunables=yes`, `P
 
 ### 9.4 Installation
 
-The apt package `gustav-hostops` installs `hostops`. `packaging/build-deb.sh` builds it, and the workflow
+The apt package `maya-hostops` installs `hostops`. `packaging/build-deb.sh` builds it, and the workflow
 `release-deb.yml` publishes it. The package has the architecture `all` and needs `python3` (3.12 to 3.14),
 `python3-venv`, `systemd` and `docker.io` or `docker-ce`. Section 8.3 gives its files.
 
 | Maintainer script | Action |
 | --- | --- |
-| `postinst configure` | Makes `/opt/gustav-hostops/.venv` with `python3 -m venv`. Makes it again if its Python version is not the version of `python3`. Installs `requirements.txt` with pip; a pip failure stops the postinst. Runs `create-user.sh` and `systemd-tmpfiles --create`. If systemd runs: `systemctl daemon-reload`. Then, if `/etc/gustav-hostops/hostops.yaml` exists, enables and restarts the socket unit and the service unit; a failed restart gives a warning. Else it prints the steps of the configuration. |
-| `prerm remove` | Stops and disables the units. Deletes the `__pycache__` folders in `/opt/gustav-hostops/src/`. |
-| `postrm remove` | Deletes `/opt/gustav-hostops/.venv` and the empty folders of `/opt/gustav-hostops/`. |
-| `postrm purge` | Also deletes `/var/lib/gustav-hostops/`. The configuration in `/etc/gustav-hostops/` and the user `gustav` stay. |
+| `postinst configure` | Makes `/opt/maya-hostops/.venv` with `python3 -m venv`. Makes it again if its Python version is not the version of `python3`. Installs `requirements.txt` with pip; a pip failure stops the postinst. Runs `systemd-tmpfiles --create`. If systemd runs: `systemctl daemon-reload`. Then, if `/etc/maya-hostops/hostops.yaml` exists, enables and restarts the socket unit and the service unit; a failed restart gives a warning. Else it prints the steps of the configuration. |
+| `prerm remove` | Stops and disables the units. Deletes the `__pycache__` folders in `/opt/maya-hostops/src/`. |
+| `postrm remove` | Deletes `/opt/maya-hostops/.venv` and the empty folders of `/opt/maya-hostops/`. |
+| `postrm purge` | Also deletes `/var/lib/maya-hostops/`. The configuration in `/etc/maya-hostops/` stays. |
 
-The postinst does not write the configuration: only the administrator gives `deploy_root`. Without systemd, e.g.
+The postinst does not write the configuration: only the administrator gives `deploy_root` and `image_accounts`. Without systemd, e.g.
 in a container, the postinst does not use `systemctl`.
 
-- `requirements.txt` pins the wheel of `peercred-rpc` by the URL of its GitHub release. See DC-03.
+- `requirements.txt` pins the wheel of `maya-peercred-rpc` by the URL of its GitHub release. See DC-03.
 - `packaging/build-deb.sh [OUT_DIR]` builds the package without root. The default `OUT_DIR` is `dist/`.
 
 Install the daemon on the target host with these steps:
@@ -642,28 +666,32 @@ Install the daemon on the target host with these steps:
    ```bash
    echo 'deb [trusted=yes] https://npstash.github.io/apt stable main' | sudo tee /etc/apt/sources.list.d/npstash.list
    sudo apt update
-   sudo apt install gustav-hostops
+   sudo apt install maya-hostops
    ```
 
-2. Write `/etc/gustav-hostops/hostops.yaml` with the keys of section 8.3. Give the deploy root of the deployer in
-   `deploy_root`.
-3. Enable and start the units: `sudo systemctl enable --now gustav-hostops.socket gustav-hostops.service`.
-4. Check the daemon with `systemctl status gustav-hostops.service`.
+2. Write `/etc/maya-hostops/hostops.yaml` with the keys of section 8.3. Give the deploy root of the deployer in
+   `deploy_root`, and the trusted GitHub accounts in `image_accounts`.
+3. Enable and start the units: `sudo systemctl enable --now maya-hostops.socket maya-hostops.service`.
+4. Check the daemon with `systemctl status maya-hostops.service`.
 
-The client library is the wheel `gustav-hostops-client` of `pyproject.toml`. A client project pins the wheel by the
+The client library is the wheel `maya-hostops-client` of `pyproject.toml`. A client project pins the wheel by the
 URL of its GitHub release in its `requirements.txt`.
 
 Each tag starts a release workflow. The releases are immutable.
 
 | Tag | Workflow | Release files |
 | --- | --- | --- |
-| `gustav-hostops-vX.Y.Z` | `release-deb.yml` | `gustav-hostops_X.Y.Z_all.deb`, `SHA256SUMS` |
-| `gustav-hostops-client-vX.Y.Z` | `release-client.yml` | `gustav_hostops_client-X.Y.Z-py3-none-any.whl`, `SHA256SUMS` |
+| `maya-hostops-vX.Y.Z` | `release-deb.yml` | `maya-hostops_X.Y.Z_all.deb`, `SHA256SUMS` |
+| `maya-hostops-client-vX.Y.Z` | `release-client.yml` | `maya_hostops_client-X.Y.Z-py3-none-any.whl`, `SHA256SUMS` |
 
 - The version of the tag must be the version of `packaging/VERSION` or of `pyproject.toml`.
 - Each workflow runs the tests on Python 3.12 and 3.14 first.
 - `release-deb.yml` installs the package in `ubuntu:24.04` and `ubuntu:26.04` containers, checks it and purges it.
   It creates the release only after these checks.
+
+The workflow `update-root-keys.yml` runs each week. It gets the Sigstore root keys with
+`packaging/update-root-keys.sh`. If the keys changed, it runs the tests, raises the patch version, commits and tags
+on `main`, and starts `release-deb.yml` for the tag. This needs no person, and it does not update `STR.md`.
 
 ### 9.5 Test phases
 
@@ -685,7 +713,7 @@ tests. It measures the line coverage of `src/` and writes the detailed report in
   `/run` is a separate mount in its unit, and the sockets are in `/run`.
 - **DESIGN-OI-03** — Verify after the installation: `apt-get update` waits for the lock of the package lists with
   `DPkg::Lock::Timeout`.
-- **DESIGN-OI-04** — Verify after the installation: a host scan as `gustav` finds almost the same packages as a scan as
+- **DESIGN-OI-04** — Verify after the installation: a host scan as the user of the client finds almost the same packages as a scan as
   root.
 
 ## 11. Default values
@@ -708,7 +736,8 @@ tests. It measures the line coverage of `src/` and writes the detailed report in
 | `JOB_OUTPUT_MAX` | 1048576 | bytes | n/a (constant) | End of the job output in the result of a host job |
 | `STOP_TIMEOUT_S` | 30 | s | n/a (constant) | Wait of a stop or restart of `containers.control` before Docker kills the container |
 | `APT_LOCK_TIMEOUT_S` | 900 | s | n/a (constant) | Wait of apt for a lock of apt or `dpkg` in `packages.upgrade` and `packages.autoremove` (`DPkg::Lock::Timeout`) |
+| `REBOOT_DELAY_S` | 5 | s | n/a (constant) | Time from the response of `host.reboot` to the reboot |
 | `CLIENT_CONNECT_TIMEOUT_S` | 10 | s | parameter of the client | Time limit of the connection to the socket |
-| `CLIENT_REQUEST_TIMEOUT_S` | 60 | s | parameter of the client | Time limit of `containers.list`, `images.list`, `containers.control` and `containers.read_file` |
+| `CLIENT_REQUEST_TIMEOUT_S` | 60 | s | parameter of the client | Time limit of `containers.list`, `images.list`, `containers.control`, `containers.read_file` and `host.reboot` |
 | `CLIENT_JOB_TIMEOUT_S` | 7500 | s | parameter of the client | Time limit of a host job |
 | `CLIENT_RUN_MARGIN_S` | 300 | s | parameter of the client | Time that the client adds to the timeout of `containers.run` |

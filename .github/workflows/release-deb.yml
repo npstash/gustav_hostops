@@ -1,12 +1,14 @@
 name: Release deb
 
-# A tag gustav-hostops-vX.Y.Z builds the apt package gustav-hostops and attaches it to a GitHub release.
+# A tag maya-hostops-vX.Y.Z builds the apt package maya-hostops and attaches it to a GitHub release.
 # The tests run first on each supported Python. The tag version must equal packaging/VERSION.
 # The release is immutable: the job creates it only after the install test in each Ubuntu container passed.
+# update-root-keys.yml starts it for a tag with workflow_dispatch.
 
 on:
   push:
-    tags: ['gustav-hostops-v*']
+    tags: ['maya-hostops-v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -35,7 +37,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="$(tr -d '[:space:]' < packaging/VERSION)"
-          if [ "$TAG" != "gustav-hostops-v$version" ]; then
+          if [ "$TAG" != "maya-hostops-v$version" ]; then
             echo "The tag $TAG does not match the version $version of packaging/VERSION." >&2
             exit 1
           fi
@@ -65,28 +67,25 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ./dist/gustav-hostops_*_all.deb
+          apt-get install -y --no-install-recommends ./dist/maya-hostops_*_all.deb
       - name: Check the installation
         run: |
           set -eux
-          getent passwd gustav
-          getent group gustav
-          test "$(stat -c '%U:%G %a' /run/gustav)" = "root:gustav 750"
-          PYTHONPATH=/opt/gustav-hostops/src /opt/gustav-hostops/.venv/bin/python -c 'import gustav_hostops'
-          PYTHONPATH=/opt/gustav-hostops/src /opt/gustav-hostops/.venv/bin/python -c 'import gustav_hostops.daemon'
-          /opt/gustav-hostops/.venv/bin/python /opt/gustav-hostops/src/main.py --help
+          test "$(stat -c '%U:%G %a' /run/maya)" = "root:root 755"
+          PYTHONPATH=/opt/maya-hostops/src /opt/maya-hostops/.venv/bin/python -c 'import maya_hostops'
+          PYTHONPATH=/opt/maya-hostops/src /opt/maya-hostops/.venv/bin/python -c 'import maya_hostops.daemon'
+          /opt/maya-hostops/.venv/bin/python /opt/maya-hostops/src/main.py --help
           # Without a configuration the units stay disabled.
-          test ! -e /etc/systemd/system/sockets.target.wants/gustav-hostops.socket
-          test -z "$(find /opt/gustav-hostops -path /opt/gustav-hostops/.venv -prune -o -perm /022 -print)"
+          test ! -e /etc/systemd/system/sockets.target.wants/maya-hostops.socket
+          test -z "$(find /opt/maya-hostops -path /opt/maya-hostops/.venv -prune -o -perm /022 -print)"
       - name: Purge the package
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
           set -eux
-          apt-get purge -y gustav-hostops
-          test ! -e /opt/gustav-hostops
-          test ! -e /usr/lib/systemd/system/gustav-hostops.service
-          getent passwd gustav
+          apt-get purge -y maya-hostops
+          test ! -e /opt/maya-hostops
+          test ! -e /usr/lib/systemd/system/maya-hostops.service
 
   release:
     needs: install-test

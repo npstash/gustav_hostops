@@ -9,9 +9,9 @@ import re
 from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from gustav_hostops_client.errors import FailedError, InvalidParamsError, NotGrantedError
-from gustav_hostops_client.interfaces import AsyncEventStream, AsyncHostOps, AsyncOutputStream, EventStream, HostOps, OutputStream
-from gustav_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult, RunSpec,
+from maya_hostops_client.errors import FailedError, InvalidParamsError, NotGrantedError
+from maya_hostops_client.interfaces import AsyncEventStream, AsyncHostOps, AsyncOutputStream, EventStream, HostOps, OutputStream
+from maya_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult, RunSpec,
                                           StreamData)
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
@@ -162,6 +162,10 @@ class _FakeHostOps(HostOps):
         self.host.call("packages.autoremove")
         return self.host.package_job
 
+    def host_reboot(self) -> JobResult:
+        self.host.call("host.reboot")
+        return self.host.job
+
 
 class _FakeEvents(EventStream):
     def __init__(self, host: FakeHost, container: str) -> None:
@@ -259,6 +263,9 @@ class _AsyncFakeHostOps(AsyncHostOps):
 
     async def packages_autoremove(self) -> PackageJobResult:
         return self._sync.packages_autoremove()
+
+    async def host_reboot(self) -> JobResult:
+        return self._sync.host_reboot()
 
 
 class _AsyncFakeEvents(AsyncEventStream):

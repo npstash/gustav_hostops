@@ -6,10 +6,10 @@ import time
 from collections.abc import Iterator, Mapping, Sequence
 from typing import BinaryIO
 
-from gustav_hostops_client import _protocol as protocol
-from gustav_hostops_client.errors import ProtocolError, TransportError
-from gustav_hostops_client.interfaces import EventStream, HostOps, OutputStream
-from gustav_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult,
+from maya_hostops_client import _protocol as protocol
+from maya_hostops_client.errors import ProtocolError, TransportError
+from maya_hostops_client.interfaces import EventStream, HostOps, OutputStream
+from maya_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult,
                                           RunSpec, StreamData, Timeouts)
 
 
@@ -216,3 +216,7 @@ class SocketHostOps(HostOps):
     def packages_autoremove(self) -> PackageJobResult:
         method = "packages.autoremove"
         return protocol.package_job(method, self._call(method, {}, self._timeouts.job_s))
+
+    def host_reboot(self) -> JobResult:
+        method = "host.reboot"
+        return protocol.job(method, self._call(method, {}, self._timeouts.request_s))

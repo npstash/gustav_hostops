@@ -1,12 +1,11 @@
 #!/bin/sh
-# postinst of gustav-hostops: make the venv, the user gustav and /run/gustav, then start the units if the
-# configuration exists.
+# postinst of maya-hostops: make the venv and /run/maya, then start the units if the configuration exists.
 set -e
 
-ROOT=/opt/gustav-hostops
+ROOT=/opt/maya-hostops
 VENV="$ROOT/.venv"
-CONFIG=/etc/gustav-hostops/hostops.yaml
-UNITS="gustav-hostops.socket gustav-hostops.service"
+CONFIG=/etc/maya-hostops/hostops.yaml
+UNITS="maya-hostops.socket maya-hostops.service"
 
 case "$1" in
     configure) ;;
@@ -19,35 +18,36 @@ umask 022
 # Make the venv again when its Python version is not the version of python3, or when it does not run.
 version_of() { "$1" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true; }
 if [ -d "$VENV" ] && [ "$(version_of "$VENV/bin/python")" != "$(version_of python3)" ]; then
-    echo "gustav-hostops: the Python version of $VENV is not the version of python3: making the venv again"
+    echo "maya-hostops: the Python version of $VENV is not the version of python3: making the venv again"
     rm -rf "$VENV"
 fi
 [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
 if ! "$VENV/bin/python" -m pip install --no-input --disable-pip-version-check -r "$ROOT/requirements.txt"; then
-    echo "gustav-hostops: error: pip cannot install $ROOT/requirements.txt into $VENV." >&2
-    echo "gustav-hostops: the installation needs network access to GitHub and PyPI. Correct the cause, then run: dpkg --configure gustav-hostops" >&2
+    echo "maya-hostops: error: pip cannot install $ROOT/requirements.txt into $VENV." >&2
+    echo "maya-hostops: the installation needs network access to GitHub and PyPI. Correct the cause, then run: dpkg --configure maya-hostops" >&2
     exit 1
 fi
 
-"$ROOT/packaging/create-user.sh"
-systemd-tmpfiles --create /usr/lib/tmpfiles.d/gustav-hostops.conf
+systemd-tmpfiles --create /usr/lib/tmpfiles.d/maya-hostops.conf
 
 # A container or a chroot has no running systemd. Then do not use systemctl.
 if [ ! -d /run/systemd/system ]; then
-    echo "gustav-hostops: systemd is not running: the units are not enabled and not started."
+    echo "maya-hostops: systemd is not running: the units are not enabled and not started."
     exit 0
 fi
 systemctl daemon-reload
 if [ -f "$CONFIG" ]; then
     systemctl enable $UNITS
     if ! systemctl restart $UNITS; then
-        echo "gustav-hostops: warning: the units do not start. Run: journalctl -u gustav-hostops.service" >&2
+        echo "maya-hostops: warning: the units do not start. Run: journalctl -u maya-hostops.service" >&2
     fi
 else
     cat <<MSG
-gustav-hostops: the configuration $CONFIG does not exist. The units stay disabled. Do these steps:
-  1. Write $CONFIG, a YAML mapping. The key deploy_root is required: the absolute path of
-     the deploy root of the deployer. The grants folder of each caller must be in this folder.
+maya-hostops: the configuration $CONFIG does not exist. The units stay disabled. Do these steps:
+  1. Write $CONFIG, a YAML mapping. The keys deploy_root and image_accounts are required.
+     deploy_root: the absolute path of the deploy root of the deployer. The grants folder of each
+     caller must be in this folder.
+     image_accounts: a list of the GitHub accounts whose signed images can call hostops.
      The other keys are optional: grants_folder, socket, exports, docker_url, limits.
   2. systemctl enable --now $UNITS
 MSG

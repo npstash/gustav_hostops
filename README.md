@@ -1,6 +1,6 @@
-# gustav_hostops
+# maya_hostops
 
-The host operation daemon `hostops` of the gustav services, and its typed client library `gustav_hostops_client`.
+The host operation daemon `hostops` for service containers, and its typed client library `maya_hostops_client`.
 `hostops` does host and Docker operations for service containers that have no Docker socket. The kernel and Docker
 identify each caller. A caller holds no secret.
 

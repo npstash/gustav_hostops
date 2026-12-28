@@ -8,10 +8,10 @@ import threading
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
-from peercred_rpc import AuditSink
+from maya_peercred_rpc import AuditSink
 
-from gustav_hostops.constants import COMPOSE_FOLDER_LABEL, COMPOSE_SERVICE_LABEL
-from gustav_hostops.docker_engine import DockerEngine, EngineError, EventStream, JsonObject
+from maya_hostops.constants import COMPOSE_FOLDER_LABEL, COMPOSE_SERVICE_LABEL
+from maya_hostops.docker_engine import DockerEngine, EngineError, EventStream, JsonObject
 
 CALLER_ID = "c" * 64
 OTHER_ID = "d" * 64

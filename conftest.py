@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 import pytest
-from peercred_rpc import HostPathGuard, NotGranted, PathKind
+from maya_peercred_rpc import HostPathGuard, NotGranted, PathKind
 
 BASETEMP: Path = Path(__file__).resolve().parent / ".local_assets" / "pytest"
 

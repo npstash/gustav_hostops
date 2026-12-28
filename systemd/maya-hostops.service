@@ -1,14 +1,14 @@
 # hostops: root with the hardening that its operations allow. The slow operations run in transient units
 # (systemd-run): they do not get this hardening.
 [Unit]
-Description=gustav hostops: host and Docker operations for the gustav services
-Requires=gustav-hostops.socket
-After=gustav-hostops.socket docker.service
+Description=hostops: host and Docker operations for service containers
+Requires=maya-hostops.socket
+After=maya-hostops.socket docker.service
 
 [Service]
 Type=simple
 User=root
-ExecStart=/opt/gustav-hostops/.venv/bin/python /opt/gustav-hostops/src/main.py --config /etc/gustav-hostops/hostops.yaml
+ExecStart=/opt/maya-hostops/.venv/bin/python /opt/maya-hostops/src/main.py --config /etc/maya-hostops/hostops.yaml
 Restart=on-failure
 RestartSec=5s
 Environment=PYTHONDONTWRITEBYTECODE=1
@@ -21,7 +21,7 @@ NoNewPrivileges=yes
 # File system: read-only, except the state folder with the image tar files.
 ProtectSystem=strict
 ProtectHome=read-only
-StateDirectory=gustav-hostops
+StateDirectory=maya-hostops
 StateDirectoryMode=0700
 PrivateTmp=yes
 PrivateDevices=yes

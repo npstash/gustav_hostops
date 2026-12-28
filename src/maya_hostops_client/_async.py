@@ -5,10 +5,10 @@ import asyncio
 import time
 from collections.abc import AsyncIterator, Mapping, Sequence
 
-from gustav_hostops_client import _protocol as protocol
-from gustav_hostops_client.errors import ProtocolError, TransportError
-from gustav_hostops_client.interfaces import AsyncEventStream, AsyncHostOps, AsyncOutputStream
-from gustav_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult,
+from maya_hostops_client import _protocol as protocol
+from maya_hostops_client.errors import ProtocolError, TransportError
+from maya_hostops_client.interfaces import AsyncEventStream, AsyncHostOps, AsyncOutputStream
+from maya_hostops_client.values import (ContainerAction, DockerObject, JobResult, JsonValue, PackageJobResult,
                                           RunSpec, StreamData, Timeouts)
 
 
@@ -224,3 +224,7 @@ class AsyncSocketHostOps(AsyncHostOps):
     async def packages_autoremove(self) -> PackageJobResult:
         method = "packages.autoremove"
         return protocol.package_job(method, await self._call(method, {}, self._timeouts.job_s))
+
+    async def host_reboot(self) -> JobResult:
+        method = "host.reboot"
+        return protocol.job(method, await self._call(method, {}, self._timeouts.request_s))

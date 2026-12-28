@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Iterator, Sequence
 from types import TracebackType
 
-from gustav_hostops_client.values import (ContainerAction, DockerObject, JobResult, PackageJobResult, RunOutput, RunSpec,
+from maya_hostops_client.values import (ContainerAction, DockerObject, JobResult, PackageJobResult, RunOutput, RunSpec,
                                           StreamData)
 
 
@@ -110,6 +110,10 @@ class HostOps(ABC):
     def packages_autoremove(self) -> PackageJobResult:
         """Run apt-get autoremove --purge."""
 
+    @abstractmethod
+    def host_reboot(self) -> JobResult:
+        """Reboot the host some seconds after the response."""
+
 
 class AsyncEventStream(ABC):
     """The Docker events of one container, for asyncio. See EventStream."""
@@ -193,3 +197,6 @@ class AsyncHostOps(ABC):
 
     @abstractmethod
     async def packages_autoremove(self) -> PackageJobResult: ...
+
+    @abstractmethod
+    async def host_reboot(self) -> JobResult: ...

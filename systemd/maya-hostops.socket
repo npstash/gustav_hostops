@@ -1,0 +1,16 @@
+# The socket of hostops. It stays when the daemon restarts. Each local process can connect: the daemon identifies
+# each caller and checks the signature of its image.
+[Unit]
+Description=hostops socket
+
+[Socket]
+ListenStream=/run/maya/hostops.sock
+SocketUser=root
+SocketGroup=root
+SocketMode=0666
+DirectoryMode=0755
+RemoveOnStop=no
+Accept=no
+
+[Install]
+WantedBy=sockets.target

@@ -1,12 +1,12 @@
-# Product Requirements Document (PRD) — gustav_hostops
+# Product Requirements Document (PRD) — maya_hostops
 
 **SDD template version:** 2/Service
 
 ## Terms
 
-- **hostops:** The daemon of gustav_hostops. It does host operations and Docker operations for its callers.
-- **Service container:** A container of a gustav service.
-- **Client:** A gustav service that calls `hostops` through the client library.
+- **hostops:** The daemon of maya_hostops. It does host operations and Docker operations for its callers.
+- **Service container:** A container of a client.
+- **Client:** A service that calls `hostops` through the client library.
 - **Caller:** The process that connects to the socket of `hostops` and sends a request.
 - **Deployer:** The person or the agent that deploys the containers and writes the grants files.
 - **Grant:** The permission of a client to call one method of `hostops`. It has the name of the method.
@@ -15,22 +15,21 @@
 
 ## 1. Goal and context
 
-- **Problem:** The gustav service containers need some host operations and Docker operations. A caller must have no Docker socket and must hold no secret.
-- **Vision:** gustav_hostops gives the gustav service containers a limited set of host and Docker operations.
+- **Problem:** Service containers need some host operations and Docker operations. A caller must have no Docker socket and must hold no secret.
+- **Vision:** maya_hostops gives service containers a limited set of host and Docker operations.
 
 ## 4. Scope
 
 ### In scope
 
 - The daemon `hostops`: it identifies each caller and does the operations that the grants of the caller allow.
-- The client library `gustav_hostops_client` for the service containers, with a fake for the tests of a client.
-- These operations: list the containers and the images, watch the events of a container, control a container, run a container, read a file of a container, update the services of a compose project, run a deploy script, upgrade packages and remove packages that are not necessary.
+- The client library `maya_hostops_client` for the service containers, with a fake for the tests of a client.
+- These operations: list the containers and the images, watch the events of a container, control a container, run a container, read a file of a container, update the services of a compose project, run a deploy script, upgrade packages, remove packages that are not necessary, and reboot the host.
 
 ### Out of scope (non-goals)
 
 - Protection against the deployer. The deployer is trusted and has root-equivalent access.
 - A service name, a job or a tool of a client in `hostops`.
-- A reboot of the host.
 
 ## 6. Drivers
 
@@ -42,9 +41,9 @@
 
 ## 7. Constraints
 
-- **C-01** — Serve only the gustav services, e.g. `gustav_agent_broker` and `gustav_security_scanner`.
+- **C-01** — Serve only the services that have a grants file on the host.
 - **C-02** — Keep grants out of the compose files.
-- **C-03** — Use Python. Use the library `peercred-rpc` for the server part.
+- **C-03** — Use Python. Use the library `maya-peercred-rpc` for the server part.
 - **C-04** — Run the daemon as a host systemd unit, not as a container.
 - **C-05** — Implement the server and the client from the protocol document `hostops.openrpc.json` only.
 

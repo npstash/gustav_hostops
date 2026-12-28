@@ -1,4 +1,4 @@
-"""A running hostops for the tests: the methods of hostops in a peercred-rpc server with a test caller.
+"""A running hostops for the tests: the methods of hostops in a maya-peercred-rpc server with a test caller.
 
 The server reads and checks the grants files and the host paths as in production. The test caller replaces the
 peer identification. The test gives the container mounts of the host at the start of the server. A Unix socket path has at most 107 bytes. Thus
@@ -16,14 +16,14 @@ from dataclasses import replace
 from pathlib import Path
 
 from fakes import CALLER_ID, AuditLines, FakeDockerEngine, FakeJobs
-from gustav_hostops.config import HostopsConfig
-from gustav_hostops.container_runner import ContainerRunner
-from gustav_hostops.host_jobs import HostJobRunner
-from gustav_hostops.image_exporter import ImageExporter
-from gustav_hostops.methods import HostOperations, hostops_methods
-from gustav_hostops.run_request import SourceCheck
-from gustav_hostops_client import AsyncHostOps, HostOps, async_hostops_client, hostops_client
-from peercred_rpc import Caller, ContainerMount, ServerBuilder
+from maya_hostops.config import HostopsConfig
+from maya_hostops.container_runner import ContainerRunner
+from maya_hostops.host_jobs import HostJobRunner
+from maya_hostops.image_exporter import ImageExporter
+from maya_hostops.methods import HostOperations, hostops_methods
+from maya_hostops.run_request import SourceCheck
+from maya_hostops_client import AsyncHostOps, HostOps, async_hostops_client, hostops_client
+from maya_peercred_rpc import Caller, ContainerMount, ServerBuilder
 
 SOCKET = "hostops.sock"
 IMAGE_ID = "sha256:" + "1" * 64
@@ -35,6 +35,9 @@ Message = dict[str, object]
 def writable(source: Path | str, container_id: str = "e" * 64) -> ContainerMount:
     """A writable mount of `source` in another container."""
     return ContainerMount(container_id, str(source), writable=True)
+
+
+ROOT_KEYS = Path(__file__).resolve().parent.parent / "packaging" / "trusted_root.json"
 
 
 def caller_of(folder: Path | str, service: str = "svc", uid: int = 1000, gid: int = 1000) -> Caller:
@@ -51,7 +54,8 @@ class Daemon:
         self.reboot_file = tmp_path / "reboot-required"
         runner = ContainerRunner(engine, ImageExporter(engine, tmp_path / "exports"), start_timer=start_timer)
         ops = HostOperations(engine, runner, HostJobRunner(jobs, self.reboot_file), sources)
-        config = replace(HostopsConfig(deploy_root=str(tmp_path), socket=SOCKET).server_config(), audit=self.audit)
+        config = replace(HostopsConfig(deploy_root=str(tmp_path), image_accounts=frozenset({"example"}),
+                                       root_keys=ROOT_KEYS, socket=SOCKET).server_config(), audit=self.audit)
         self.server = ServerBuilder(config).methods(hostops_methods(ops)).with_test_caller(caller, mounts=mounts).build()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
