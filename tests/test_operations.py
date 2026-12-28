@@ -1,4 +1,4 @@
-"""Component tests of the methods other than containers.run, through a peercred-rpc server with a test caller."""
+"""Component tests of the methods other than containers.run, through a maya-peercred-rpc server with a test caller."""
 from __future__ import annotations
 
 import base64
@@ -14,9 +14,9 @@ import pytest
 
 from daemons import Daemon, caller_of, error_code, hostops, writable
 from fakes import OTHER_ID, FakeDockerEngine, FakeJobs, compose_labels, write_grants
-from gustav_hostops import host_jobs
-from gustav_hostops.constants import CALLER_LABEL, COMPOSE_FILES_LABEL, COMPOSE_PROJECT_LABEL
-from peercred_rpc import ContainerMount
+from maya_hostops import host_jobs
+from maya_hostops.constants import CALLER_LABEL, COMPOSE_FILES_LABEL, COMPOSE_PROJECT_LABEL
+from maya_peercred_rpc import ContainerMount
 
 APP_ID = "a" * 64
 NOT_GRANTED, FAILED, INVALID_PARAMS = -32001, -32002, -32602
@@ -233,7 +233,7 @@ def test_job_name_is_checked(name: str) -> None:
     runner = host_jobs.HostJobRunner()
     with pytest.raises(ValueError):
         runner.command(name=name, command=["true"])
-    assert runner.command(name="deploy", command=["true"])[1].startswith("--unit=gustav-hostops-deploy-")
+    assert runner.command(name="deploy", command=["true"])[1].startswith("--unit=maya-hostops-deploy-")
 
 
 @pytest.mark.parametrize("method, packages", [("packages.upgrade", ["vim"]), ("packages.autoremove", None)])
@@ -257,7 +257,7 @@ def test_autoremove_packages(tmp_path: Path) -> None:
         assert response[-1]["result"] == {"exit_code": 100, "output": "done\n", "reboot_required": False}
         command = daemon.jobs.commands[0]
         end = command.index("--")
-        assert command[0] == "systemd-run" and any(a.startswith("--unit=gustav-hostops-packages-autoremove-")
+        assert command[0] == "systemd-run" and any(a.startswith("--unit=maya-hostops-packages-autoremove-")
                                                    for a in command[:end])
         assert "--setenv=DEBIAN_FRONTEND=noninteractive" in command[:end]
         assert command[end + 1:] == ["apt-get", "autoremove", "--purge", "-y", "-o", "DPkg::Lock::Timeout=900",
@@ -267,6 +267,25 @@ def test_autoremove_packages(tmp_path: Path) -> None:
         assert len(daemon.jobs.commands) == 1
     with started(tmp_path / "b", "packages.upgrade: {}\n") as daemon:
         assert error_code(daemon.request("packages.autoremove")) == NOT_GRANTED
+
+
+def test_reboot_starts_a_timer_and_gives_the_response_first(tmp_path: Path) -> None:
+    with started(tmp_path, "host.reboot: {}\n") as daemon:
+        assert daemon.request("host.reboot")[-1]["result"] == {"exit_code": 0, "output": "done\n"}
+        command = daemon.jobs.commands[0]
+        end = command.index("--")
+        assert command[0] == "systemd-run" and "--on-active=5s" in command[:end] and "--wait" not in command
+        assert any(a.startswith("--unit=maya-hostops-reboot-") for a in command[:end])
+        assert command[end + 1:] == ["systemctl", "reboot"]
+        assert error_code(daemon.request("host.reboot", {"delay_s": 0})) == INVALID_PARAMS
+        assert len(daemon.jobs.commands) == 1
+        assert daemon.records()[0]["result"] == "allowed"
+
+
+def test_reboot_needs_its_own_grant(tmp_path: Path) -> None:
+    with started(tmp_path, "packages.upgrade: {}\npackages.autoremove: {}\n") as daemon:
+        assert error_code(daemon.request("host.reboot")) == NOT_GRANTED
+        assert not daemon.jobs.commands
 
 
 def add_project(engine: FakeDockerEngine, cid: str, name: str, folder: Path, project: str, *,

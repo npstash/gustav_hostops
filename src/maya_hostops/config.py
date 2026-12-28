@@ -1,15 +1,15 @@
-"""The configuration file of hostops, e.g. /etc/gustav-hostops/hostops.yaml."""
+"""The configuration file of hostops, e.g. /etc/maya-hostops/hostops.yaml."""
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
 from pathlib import Path
 
 import yaml
-from peercred_rpc import GrantsLocation, Limits, ServerConfig, is_clean_absolute
+from maya_peercred_rpc import GrantsLocation, ImageTrust, Limits, ServerConfig, is_clean_absolute
 
-from gustav_hostops.constants import CALLER_LABEL, DAEMON_NAME, DOCKER_URL, EXPORTS_FOLDER
+from maya_hostops.constants import CALLER_LABEL, DAEMON_NAME, DOCKER_URL, EXPORTS_FOLDER, ROOT_KEYS_FILE
 
-KEYS = frozenset({"deploy_root", "grants_folder", "socket", "exports", "docker_url", "limits"})
+KEYS = frozenset({"deploy_root", "image_accounts", "grants_folder", "socket", "exports", "docker_url", "limits"})
 LIMIT_KEYS = frozenset(f.name for f in fields(Limits))
 
 
@@ -21,19 +21,23 @@ class ConfigError(ValueError):
 class HostopsConfig:
     """The values of the configuration file.
 
+    `image_accounts`: the GitHub accounts whose signed images can call hostops.
     `socket` None takes the socket of systemd socket activation.
     """
 
     deploy_root: str
+    image_accounts: frozenset[str]
     grants_folder: str = "{deploy_folder}"
     socket: str | None = None
     exports: Path = EXPORTS_FOLDER
+    root_keys: Path = ROOT_KEYS_FILE
     docker_url: str = DOCKER_URL
     limits: Limits = Limits()
 
     def server_config(self) -> ServerConfig:
         """The configuration of the server. It refuses each caller container that hostops created."""
-        return ServerConfig(DAEMON_NAME, GrantsLocation(self.deploy_root, self.grants_folder), socket_path=self.socket,
+        return ServerConfig(DAEMON_NAME, GrantsLocation(self.deploy_root, self.grants_folder),
+                            ImageTrust(self.image_accounts, str(self.root_keys)), socket_path=self.socket,
                             limits=self.limits, refused_labels=frozenset({CALLER_LABEL}), docker_url=self.docker_url)
 
 
@@ -51,6 +55,12 @@ def _path(document: dict[str, object], key: str) -> str | None:
     if value is not None and not is_clean_absolute(value):
         raise ConfigError(f"{key} must be an absolute normalized path")
     return value
+
+
+def _accounts(value: object) -> frozenset[str]:
+    if not isinstance(value, list) or not value or not all(isinstance(v, str) for v in value):
+        raise ConfigError("image_accounts must be a list of one GitHub account or more")
+    return frozenset(str(v) for v in value)
 
 
 def _limits(value: object) -> Limits:
@@ -90,7 +100,7 @@ def parse_config(text: str) -> HostopsConfig:
     if deploy_root is None:
         raise ConfigError("deploy_root is required")
     exports = _path(values, "exports")
-    config = HostopsConfig(deploy_root=deploy_root,
+    config = HostopsConfig(deploy_root=deploy_root, image_accounts=_accounts(values.get("image_accounts")),
                            grants_folder=_text(values, "grants_folder") or HostopsConfig.grants_folder,
                            socket=_path(values, "socket"),
                            exports=Path(exports) if exports is not None else EXPORTS_FOLDER,

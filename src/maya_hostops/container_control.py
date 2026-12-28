@@ -4,10 +4,10 @@ from __future__ import annotations
 import io
 import tarfile
 
-from peercred_rpc import Failed
+from maya_peercred_rpc import Failed
 
-from gustav_hostops.constants import READ_FILE_SIZE_MAX, STOP_TIMEOUT_S
-from gustav_hostops.docker_engine import DockerEngine
+from maya_hostops.constants import READ_FILE_SIZE_MAX, STOP_TIMEOUT_S
+from maya_hostops.docker_engine import DockerEngine
 
 NAME_PATTERN = r"[A-Za-z0-9][A-Za-z0-9_.-]*"
 ACTIONS = ("start", "stop", "restart")

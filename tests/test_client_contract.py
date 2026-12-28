@@ -1,6 +1,6 @@
 """The contract suite of the client: the same behaviour of the real client with hostops and of the verified fake.
 
-A client project uses the fake gustav_hostops_client.fake in its own tests. This suite verifies the fake.
+A client project uses the fake maya_hostops_client.fake in its own tests. This suite verifies the fake.
 """
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ import pytest
 
 from daemons import Daemon, hostops
 from fakes import FakeDockerEngine, FakeJobs, write_grants
-from gustav_hostops_client import (AsyncHostOps, FailedError, HostOps, InvalidParamsError, JobResult, JsonValue,
+from maya_hostops_client import (AsyncHostOps, FailedError, HostOps, InvalidParamsError, JobResult, JsonValue,
                                    NotGrantedError, PackageJobResult, RunOutput, RunSpec, StreamData)
-from gustav_hostops_client.fake import FakeHost, async_fake_hostops, fake_hostops
+from maya_hostops_client.fake import FakeHost, async_fake_hostops, fake_hostops
 
 APP_ID = "a" * 64
 GRANTS = """\
@@ -32,6 +32,7 @@ containers.read_file:
 containers.run:
   - {image: ghcr.io/x/scanner, networks: [none], max_timeout_s: 900}
 packages.upgrade: {}
+host.reboot: {}
 """
 
 
@@ -69,7 +70,7 @@ class FakeBackend(Backend):
             files={("app", "/etc/one"): b"content one"},
             run_output=[StreamData("stdout", b"hello\n"), StreamData("stderr", b"warn\n")], run_exit_code=3,
             events={"app": [event for event in events()]}, package_job=PackageJobResult(0, "done\n", False),
-            not_granted={"deploy.run_script", "compose.update_services", "packages.autoremove"})
+            not_granted={"deploy.run_script", "compose.update_services", "packages.autoremove"}, job=JobResult(0, "done\n"))
 
     def client(self) -> HostOps:
         return fake_hostops(self.host)
@@ -145,6 +146,7 @@ def test_watch(backend: Backend) -> None:
 def test_jobs(backend: Backend) -> None:
     client = backend.client()
     assert client.packages_upgrade(["vim"]) == PackageJobResult(0, "done\n", False)
+    assert client.host_reboot() == JobResult(0, "done\n")
     with pytest.raises(InvalidParamsError):
         client.packages_upgrade([])
     with pytest.raises(NotGrantedError):
@@ -168,5 +170,6 @@ def test_async(backend: Backend) -> None:
         with pytest.raises(FailedError):
             await client.containers_control("gone", "stop")
         assert isinstance(await client.packages_upgrade(["vim"]), JobResult)
+        assert await client.host_reboot() == JobResult(0, "done\n")
 
     asyncio.run(scenario())

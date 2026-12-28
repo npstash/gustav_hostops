@@ -17,21 +17,23 @@ JOB_OUTPUT_MAX: Final[int] = 1048576             # bytes: the end of the job out
 DOCKER_TIMEOUT_S: Final[int] = 60                # s: the timeout of a Docker Engine API call that is not a stream
 STREAM_TIMEOUT_S: Final[int] = 86400             # s: the read timeout of a stream, e.g. the output of a container
 STOP_TIMEOUT_S: Final[int] = 30                  # s: the wait of a container stop before Docker kills it
+REBOOT_DELAY_S: Final[int] = 5                   # s: from the response of host.reboot to the reboot
 APT_LOCK_TIMEOUT_S: Final[int] = 900             # s: the wait of apt for a lock of apt or dpkg (DPkg::Lock::Timeout)
 
 # The name of the daemon: in the audit lines and in the names of the grants files.
 DAEMON_NAME: Final[str] = "hostops"
 
 # Paths on the target host.
-CONFIG_FILE: Final[Path] = Path("/etc/gustav-hostops/hostops.yaml")
-EXPORTS_FOLDER: Final[Path] = Path("/var/lib/gustav-hostops/exports")
+CONFIG_FILE: Final[Path] = Path("/etc/maya-hostops/hostops.yaml")
+ROOT_KEYS_FILE: Final[Path] = Path("/opt/maya-hostops/trusted_root.json")   # the Sigstore root keys of the package
+EXPORTS_FOLDER: Final[Path] = Path("/var/lib/maya-hostops/exports")
 DOCKER_SOCKET: Final[str] = "/run/docker.sock"
 DOCKER_URL: Final[str] = "unix://" + DOCKER_SOCKET
 CONTAINERD_SOCKET: Final[str] = "/run/containerd/containerd.sock"
 REBOOT_REQUIRED_FILE: Final[Path] = Path("/run/reboot-required")   # apt writes it when a package needs a reboot
 
 # Labels.
-CALLER_LABEL: Final[str] = "gustav.hostops.caller"
+CALLER_LABEL: Final[str] = "maya.hostops.caller"
 COMPOSE_FOLDER_LABEL: Final[str] = "com.docker.compose.project.working_dir"
 COMPOSE_SERVICE_LABEL: Final[str] = "com.docker.compose.service"
 COMPOSE_PROJECT_LABEL: Final[str] = "com.docker.compose.project"

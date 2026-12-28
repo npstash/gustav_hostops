@@ -1,20 +1,20 @@
-"""The daemon hostops: start of the unit gustav-hostops.service."""
+"""The daemon hostops: start of the unit maya-hostops.service."""
 from __future__ import annotations
 
 import argparse
 import sys
 from pathlib import Path
 
-from peercred_rpc import rpc_server
+from maya_peercred_rpc import rpc_server
 
-from gustav_hostops.config import ConfigError, HostopsConfig, load_config
-from gustav_hostops.constants import CONFIG_FILE
-from gustav_hostops.container_runner import ContainerRunner
-from gustav_hostops.docker_engine import DockerEngine, SdkDockerEngine
-from gustav_hostops.host_jobs import HostJobRunner
-from gustav_hostops.image_exporter import ImageExporter
-from gustav_hostops.methods import HostOperations, hostops_methods
-from gustav_hostops.run_request import SourceCheck
+from maya_hostops.config import ConfigError, HostopsConfig, load_config
+from maya_hostops.constants import CONFIG_FILE
+from maya_hostops.container_runner import ContainerRunner
+from maya_hostops.docker_engine import DockerEngine, SdkDockerEngine
+from maya_hostops.host_jobs import HostJobRunner
+from maya_hostops.image_exporter import ImageExporter
+from maya_hostops.methods import HostOperations, hostops_methods
+from maya_hostops.run_request import SourceCheck
 
 
 def operations(config: HostopsConfig, engine: DockerEngine) -> HostOperations:
@@ -29,7 +29,7 @@ def operations(config: HostopsConfig, engine: DockerEngine) -> HostOperations:
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="hostops", description="Do host and Docker operations for the gustav services.")
+    parser = argparse.ArgumentParser(prog="hostops", description="Do host and Docker operations for service containers.")
     parser.add_argument("--config", type=Path, default=CONFIG_FILE, help=f"the configuration file; default: {CONFIG_FILE}")
     args = parser.parse_args(argv)
     try:

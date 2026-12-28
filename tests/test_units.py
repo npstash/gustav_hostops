@@ -7,40 +7,46 @@ from pathlib import Path
 
 import pytest
 
-from gustav_hostops.config import ConfigError, parse_config
-from gustav_hostops.constants import CALLER_LABEL, EXPORTS_FOLDER
-from gustav_hostops.methods import METHODS
-from peercred_rpc import Limits
+from maya_hostops.config import ConfigError, parse_config
+from maya_hostops.constants import CALLER_LABEL, EXPORTS_FOLDER, ROOT_KEYS_FILE
+from maya_hostops.methods import METHODS
+from maya_peercred_rpc import Limits
 
 PROJECT = Path(__file__).resolve().parent.parent
 
 
 def test_config_needs_only_the_deploy_root() -> None:
-    config = parse_config("deploy_root: /home/deployer/containers\n")
+    config = parse_config("deploy_root: /home/deployer/containers\nimage_accounts: [example]\n")
     server = config.server_config()
     assert server.name == "hostops" and server.socket_path is None            # the socket of the socket unit
     assert server.grants.deploy_root == "/home/deployer/containers" and server.grants.folder == "{deploy_folder}"
     assert server.limits == Limits() and config.exports == EXPORTS_FOLDER
+    assert server.image_trust.accounts == frozenset({"example"}) and config.root_keys == ROOT_KEYS_FILE
     assert server.refused_labels == frozenset({CALLER_LABEL})                 # no container of containers.run calls
 
 
 def test_config_gives_the_socket_and_the_limits() -> None:
-    config = parse_config("deploy_root: /srv/deploy\nsocket: /run/gustav/hostops.sock\nexports: /srv/exports\n"
+    config = parse_config("deploy_root: /srv/deploy\nimage_accounts: [example]\nsocket: /run/maya/hostops.sock\nexports: /srv/exports\n"
                           "limits: {caller_connections_max: 4, idle_timeout_s: 30}\n")
     server = config.server_config()
-    assert server.socket_path == "/run/gustav/hostops.sock" and config.exports == Path("/srv/exports")
+    assert server.socket_path == "/run/maya/hostops.sock" and config.exports == Path("/srv/exports")
     assert server.limits == Limits(caller_connections_max=4, idle_timeout_s=30.0)
 
 
 @pytest.mark.parametrize("text", [
-    "socket: /run/x.sock\n",                                   # no deploy root
-    "deploy_root: relative/path\n",
-    "deploy_root: /srv/../etc\n",
-    "deploy_root: /srv\nother: 1\n",                           # an unknown key
-    "deploy_root: /srv\nlimits: {connections_max: 0}\n",       # a limit that is not positive
-    "deploy_root: /srv\nlimits: {size: 1}\n",
-    "deploy_root: /srv\nlimits: {connections_max: yes}\n",
-    "deploy_root: /srv\ngrants_folder: '{home}'\n",            # an unknown field of the pattern
+    "image_accounts: [example]\nsocket: /run/x.sock\n",                                   # no deploy root
+    "image_accounts: [example]\ndeploy_root: relative/path\n",
+    "image_accounts: [example]\ndeploy_root: /srv/../etc\n",
+    "image_accounts: [example]\ndeploy_root: /srv\nother: 1\n",                           # an unknown key
+    "image_accounts: [example]\ndeploy_root: /srv\nlimits: {connections_max: 0}\n",       # a limit that is not positive
+    "image_accounts: [example]\ndeploy_root: /srv\nlimits: {size: 1}\n",
+    "image_accounts: [example]\ndeploy_root: /srv\nlimits: {connections_max: yes}\n",
+    "image_accounts: [example]\ndeploy_root: /srv\ngrants_folder: '{home}'\n",            # an unknown field of the pattern
+    "deploy_root: /srv\n",                                     # no accounts
+    "deploy_root: /srv\nimage_accounts: []\n",
+    "deploy_root: /srv\nimage_accounts: example\n",
+    "deploy_root: /srv\nimage_accounts: [example/app]\n",      # a repository is not an account
+    "deploy_root: /srv\nimage_accounts: [example]\nroot_keys: /srv/keys.json\n",
     "- a list\n",
     "deploy_root: [\n",
 ])
@@ -50,9 +56,9 @@ def test_invalid_config_is_refused(text: str) -> None:
 
 
 def test_config_with_each_key_is_valid() -> None:
-    config = parse_config("deploy_root: /home/deployer/containers\n"
+    config = parse_config("deploy_root: /home/deployer/containers\nimage_accounts: [example]\n"
                           "grants_folder: '{deploy_root}/{project}/{service}'\n"
-                          "socket: /run/gustav/hostops.sock\n"
+                          "socket: /run/maya/hostops.sock\n"
                           "exports: /srv/exports\n"
                           "docker_url: unix:///var/run/docker.sock\n"
                           "limits:\n"
@@ -63,7 +69,7 @@ def test_config_with_each_key_is_valid() -> None:
                           "  grants_file_size_max: 2048\n")
     server = config.server_config()
     assert server.grants.folder == "{deploy_root}/{project}/{service}" and config.docker_url == "unix:///var/run/docker.sock"
-    assert server.socket_path == "/run/gustav/hostops.sock" and config.exports == Path("/srv/exports")
+    assert server.socket_path == "/run/maya/hostops.sock" and config.exports == Path("/srv/exports")
     assert server.limits == Limits(request_size_max=1024, connections_max=8, caller_connections_max=2,
                                    idle_timeout_s=5.0, grants_file_size_max=2048)
 
@@ -81,25 +87,25 @@ def unit(name: str) -> configparser.ConfigParser:
 
 
 def test_units_have_the_hardening_and_socket_settings() -> None:
-    ops = unit("gustav-hostops.service")["Service"]
-    for key, value in {"User": "root", "NoNewPrivileges": "yes", "StateDirectory": "gustav-hostops",
+    ops = unit("maya-hostops.service")["Service"]
+    for key, value in {"User": "root", "NoNewPrivileges": "yes", "StateDirectory": "maya-hostops",
                        "StateDirectoryMode": "0700", "CapabilityBoundingSet": "CAP_DAC_READ_SEARCH",
                        "ProtectHome": "read-only", "ProtectSystem": "strict", "PrivateTmp": "yes",
                        "SystemCallFilter": "@system-service", "IPAddressDeny": "any", "LimitCORE": "0",
                        "RestrictAddressFamilies": "AF_UNIX"}.items():
         assert ops[key] == value, key
-    assert ops["ExecStart"].endswith("/src/main.py --config /etc/gustav-hostops/hostops.yaml")
-    socket = unit("gustav-hostops.socket")["Socket"]
+    assert ops["ExecStart"].endswith("/src/main.py --config /etc/maya-hostops/hostops.yaml")
+    socket = unit("maya-hostops.socket")["Socket"]
     assert (socket["ListenStream"], socket["SocketMode"], socket["SocketGroup"]) == \
-        ("/run/gustav/hostops.sock", "0660", "gustav")
-    assert (PROJECT / "systemd" / "gustav-hostops.tmpfiles.conf").read_text().splitlines()[-1] == \
-        "d /run/gustav 0750 root gustav -"
+        ("/run/maya/hostops.sock", "0666", "root")
+    assert (PROJECT / "systemd" / "maya-hostops.tmpfiles.conf").read_text().splitlines()[-1] == \
+        "d /run/maya 0755 root root -"
 
 
 def test_shell_scripts_have_lf_line_endings() -> None:
     packaging = PROJECT / "packaging"
     scripts = [PROJECT / "run.sh"] + [packaging / name for name in
-                                      ("create-user.sh", "build-deb.sh", "postinst", "prerm", "postrm")]
+                                      ("build-deb.sh", "update-root-keys.sh", "postinst", "prerm", "postrm")]
     for script in scripts:
         assert b"\r\n" not in script.read_bytes(), script.name
     assert (PROJECT / ".gitattributes").read_text().splitlines()[0] == "* text=auto eol=lf"

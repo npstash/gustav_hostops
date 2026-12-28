@@ -14,11 +14,11 @@ import yaml
 
 from daemons import Daemon, Message, caller_of, error_code, hostops, writable
 from fakes import FakeDockerEngine, write_grants
-from gustav_hostops.constants import CALLER_LABEL, RUN_CONCURRENT_MAX, RUN_CPUS_MAX, RUN_MEMORY_MAX, RUN_PIDS_MAX
-from gustav_hostops.container_runner import caller_label
-from gustav_hostops.run_request import (SOCKETS, MountGrant, RunGrant, SourceCheck, covering_entry,
+from maya_hostops.constants import CALLER_LABEL, RUN_CONCURRENT_MAX, RUN_CPUS_MAX, RUN_MEMORY_MAX, RUN_PIDS_MAX
+from maya_hostops.container_runner import caller_label
+from maya_hostops.run_request import (SOCKETS, MountGrant, RunGrant, SourceCheck, covering_entry,
                                         parse_run_grant, parse_run_request)
-from peercred_rpc import ContainerMount, InvalidGrant, InvalidParams, NotGranted, Params
+from maya_peercred_rpc import ContainerMount, InvalidGrant, InvalidParams, NotGranted, Params
 
 GRANTS = """\
 containers.run:
@@ -423,7 +423,7 @@ class RecordingApi:
 
 
 def test_sdk_calls_remove_volumes_add_no_proxy_and_attach_without_logs() -> None:
-    from gustav_hostops.docker_engine import SdkDockerEngine
+    from maya_hostops.docker_engine import SdkDockerEngine
     engine = object.__new__(SdkDockerEngine)        # without a connection to a Docker Engine
     api = RecordingApi()
     setattr(engine, "_api", api)

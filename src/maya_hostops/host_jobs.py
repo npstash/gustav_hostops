@@ -12,12 +12,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
-from peercred_rpc import Failed, NotGranted, PathGuard, PathKind, is_clean_absolute
+from maya_peercred_rpc import Failed, NotGranted, PathGuard, PathKind, is_clean_absolute
 
-from gustav_hostops.constants import (APT_LOCK_TIMEOUT_S, CALLER_LABEL, COMPOSE_FILE_SIZE_MAX, COMPOSE_FILES_LABEL,
+from maya_hostops.constants import (APT_LOCK_TIMEOUT_S, CALLER_LABEL, COMPOSE_FILE_SIZE_MAX, COMPOSE_FILES_LABEL,
                                       COMPOSE_FOLDER_LABEL, COMPOSE_PROJECT_LABEL, JOB_OUTPUT_MAX, JOB_TIMEOUT_S,
-                                      REBOOT_REQUIRED_FILE)
-from gustav_hostops.docker_engine import DockerEngine, EngineError
+                                      REBOOT_DELAY_S, REBOOT_REQUIRED_FILE)
+from maya_hostops.docker_engine import DockerEngine, EngineError
 
 PACKAGE = r"[a-z0-9][a-z0-9+.-]+"                     # a Debian package name (Debian Policy 5.6.1)
 PROJECT = r"[a-z0-9][a-z0-9_-]*"                      # a compose project name
@@ -61,7 +61,7 @@ class HostJobRunner:
         """The systemd-run command line of a job."""
         if not JOB_NAME.fullmatch(name):
             raise ValueError(f"job name {name!r} is not valid")
-        argv = ["systemd-run", f"--unit=gustav-hostops-{name}-{uuid.uuid4().hex[:12]}", "--wait", "--pipe",
+        argv = ["systemd-run", f"--unit=maya-hostops-{name}-{uuid.uuid4().hex[:12]}", "--wait", "--pipe",
                 "--collect", "--quiet", "--service-type=exec", f"--property=RuntimeMaxSec={JOB_TIMEOUT_S}"]
         if working_directory is not None:
             argv.append(f"--working-directory={working_directory}")
@@ -73,6 +73,16 @@ class HostJobRunner:
         """Run the job and wait for it. Give its exit code and the end of its output."""
         try:
             code, output = self._runner(self.command(name, command, working_directory, environment))
+        except OSError as exc:
+            raise Failed(f"systemd-run cannot run: {exc}") from None
+        return JobResult(code, output.decode("utf-8", errors="replace"))
+
+    def schedule_reboot(self) -> JobResult:
+        """Start a timer that reboots the host after REBOOT_DELAY_S. The caller gets its response before the reboot."""
+        argv = ["systemd-run", f"--unit=maya-hostops-reboot-{uuid.uuid4().hex[:12]}", "--collect", "--quiet",
+                f"--on-active={REBOOT_DELAY_S}s", "--timer-property=AccuracySec=1s", "--", "systemctl", "reboot"]
+        try:
+            code, output = self._runner(argv)
         except OSError as exc:
             raise Failed(f"systemd-run cannot run: {exc}") from None
         return JobResult(code, output.decode("utf-8", errors="replace"))

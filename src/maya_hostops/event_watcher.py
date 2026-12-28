@@ -4,9 +4,9 @@ from __future__ import annotations
 import json
 import threading
 
-from peercred_rpc import ClientClosed, Failed, Stream
+from maya_peercred_rpc import ClientClosed, Failed, Stream
 
-from gustav_hostops.docker_engine import DockerEngine, EngineError
+from maya_hostops.docker_engine import DockerEngine, EngineError
 
 
 EXEC_PREFIX = "exec_"

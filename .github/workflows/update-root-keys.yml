@@ -1,0 +1,48 @@
+name: Update root keys
+
+# Each week: get the Sigstore root keys. If they changed, run the tests, commit the keys with a new patch version,
+# and start release-deb.yml for the new tag. A tag that a workflow pushes does not start another workflow.
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: update-root-keys
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test the current state
+        run: bash run.sh test
+      - name: Update the keys
+        id: keys
+        run: echo "version=$(bash packaging/update-root-keys.sh)" >> "$GITHUB_OUTPUT"
+      - name: Test the new keys
+        if: steps.keys.outputs.version != 'unchanged'
+        run: bash run.sh test
+      - name: Commit, tag and start the release
+        if: steps.keys.outputs.version != 'unchanged'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: maya-hostops-v${{ steps.keys.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add packaging/trusted_root.json packaging/VERSION RELEASES.md
+          git commit -m 'Update the Sigstore root keys'
+          git tag "$TAG"
+          git push --atomic origin HEAD:main "$TAG"
+          gh workflow run release-deb.yml --ref "$TAG"

@@ -1,5 +1,24 @@
 # Releases
 
+## maya-hostops 0.0.4 — 2026-12-28 — 594d9fc671b6
+
+### Functional changes
+- The project has the new name maya_hostops. The apt package is `maya-hostops`, the socket is `/run/maya/hostops.sock`, and the configuration is `/etc/maya-hostops/hostops.yaml`. Remove the package `gustav-hostops` first.
+- hostops accepts a caller only if its image has a valid signature (AC-01). The configuration needs the new key `image_accounts`, and the grants files need the new key `image.repository`.
+- Each local process can connect to the socket. The package makes no user and no group.
+- The new method `host.reboot` reboots the host. It has its own grant.
+- The label of a container of `containers.run` is `maya.hostops.caller`.
+- hostops serves each service that has a grants file on the host (C-01).
+
+### Quality attributes
+- hostops also refuses a container whose image has no valid signature (QAS-003).
+
+## maya-hostops-client 0.0.3 — 2026-12-28 — 594d9fc671b6
+
+### Functional changes
+- The wheel has the new name `maya-hostops-client`, and its Python package is `maya_hostops_client`.
+- The clients have the new call `host_reboot`.
+
 ## gustav-hostops 0.0.3 — 2026-12-19 — 2ba240cb1d99
 
 ### Functional changes

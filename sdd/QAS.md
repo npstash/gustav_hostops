@@ -1,4 +1,4 @@
-# Quality Attribute Scenarios (QAS) — gustav_hostops
+# Quality Attribute Scenarios (QAS) — maya_hostops
 
 **SDD template version:** 2
 
@@ -11,8 +11,8 @@ None.
 ## QAS-003 — Caller that is not a compose container
 
 - **Quality attribute:** Security (authentication)
-- **Source of stimulus:** A host process, a container that hostops created, or a container that runs as root or can
-  get privileges
+- **Source of stimulus:** A host process, a container that hostops created, a container that runs as root or can
+  get privileges, or a container whose image has no valid signature of its repository
 - **Stimulus:** Connects to the socket of hostops and sends a request
 - **Environment:** Normal operation
 - **Artifact:** The socket of hostops

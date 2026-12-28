@@ -66,3 +66,10 @@
 - 20261209-07 Nestor 0c386663ab62 The package gustav-hostops owns the folder /run/gustav and the system user and group gustav, and its postinst makes the user with packaging/create-user.sh
 - 20261209-08 Nestor 0c386663ab62 Check the folder and deploy.sh of deploy.run_script and the compose files and env files of compose.update_services with the path guard of peercred-rpc and all their parent folders up to /, and check the host mount sources of containers.run with the path guard and missing sources allowed
 - 20261225-01 Nestor 0722fd819ff7 maya-creds, the former maya-auth, defines the credential store, and each JSON-RPC daemon, e.g. hostops and the credential daemon, has its own repository and package
+- 20261228-01 Opus-5.6/Nestor 594d9fc671b6 Accept a caller only if its image has a GitHub artifact attestation of the release workflow of the repository that its grants files name; the configuration names the trusted GitHub accounts, and no setting turns the check off
+- 20261228-02 Nestor 594d9fc671b6 Let each local process connect to the socket: root owns the socket and the folder /run/maya, and hostops makes and names no user and no group for its clients
+- 20261228-03 Opus-5.6/Nestor 594d9fc671b6 Verify the attestation without a network, with the Sigstore root keys that the package maya-hostops contains
+- 20261228-04 Opus-5.6/Nestor 594d9fc671b6 A weekly workflow gets the Sigstore root keys and publishes a new patch version of the package when they change
+- 20261228-05 Opus-5.6/Nestor 594d9fc671b6 Add the method host.reboot with its own grant
+- 20261228-06 Opus-5.6 594d9fc671b6 host.reboot starts a transient timer of 5 s, so that the caller gets the response before the reboot
+- 20261228-07 Nestor 594d9fc671b6 Serve each service that has a grants file on the host; hostops has the name maya_hostops and is independent of the gustav services
