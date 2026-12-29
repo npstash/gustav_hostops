@@ -581,6 +581,7 @@ The option `--config` of the daemon gives another file.
 | `/etc/maya-hostops/hostops.yaml` | root | The configuration. |
 | `/usr/lib/systemd/system/maya-hostops.service`, `maya-hostops.socket` | root | The units. |
 | `/usr/lib/tmpfiles.d/maya-hostops.conf` | root | The tmpfiles entry of `/run/maya`. A file of the same name in `/etc/tmpfiles.d/` replaces it. |
+| `/etc/apt/sources.list.d/npstash.sources` | root, `0644` | The signed apt source of the npstash packages, with the public key. Each npstash package writes the same file. |
 | `/run/maya/` | root:root, `0755` | The folder of the sockets of the host daemons. This project owns it. Other daemons put their sockets into it through their configuration. The socket `hostops.sock` has mode `0666`: see AC-01. |
 | `/var/lib/maya-hostops/exports/` | root, `0700` | The image tar files of `containers.run`. |
 | `<grants folder>/hostops-grants*.yaml` | deployer | The grants of a client. |
@@ -648,10 +649,10 @@ The apt package `maya-hostops` installs `hostops`. `packaging/build-deb.sh` buil
 
 | Maintainer script | Action |
 | --- | --- |
-| `postinst configure` | Makes `/opt/maya-hostops/.venv` with `python3 -m venv`. Makes it again if its Python version is not the version of `python3`. Installs `requirements.txt` with pip; a pip failure stops the postinst. Runs `systemd-tmpfiles --create`. If systemd runs: `systemctl daemon-reload`. Then, if `/etc/maya-hostops/hostops.yaml` exists, enables and restarts the socket unit and the service unit; a failed restart gives a warning. Else it prints the steps of the configuration. |
+| `postinst configure` | Makes `/opt/maya-hostops/.venv` with `python3 -m venv`. Makes it again if its Python version is not the version of `python3`. Installs `requirements.txt` with pip; a pip failure stops the postinst. Writes the apt source `npstash.sources`. Runs `systemd-tmpfiles --create`. If systemd runs: `systemctl daemon-reload`. Then, if `/etc/maya-hostops/hostops.yaml` exists, enables and restarts the socket unit and the service unit; a failed restart gives a warning. Else it prints the steps of the configuration. |
 | `prerm remove` | Stops and disables the units. Deletes the `__pycache__` folders in `/opt/maya-hostops/src/`. |
 | `postrm remove` | Deletes `/opt/maya-hostops/.venv` and the empty folders of `/opt/maya-hostops/`. |
-| `postrm purge` | Also deletes `/var/lib/maya-hostops/`. The configuration in `/etc/maya-hostops/` stays. |
+| `postrm purge` | Also deletes `/var/lib/maya-hostops/`. Deletes the apt source if no other npstash package is installed. The configuration in `/etc/maya-hostops/` stays. |
 
 The postinst does not write the configuration: only the administrator gives `deploy_root` and `image_accounts`. Without systemd, e.g.
 in a container, the postinst does not use `systemctl`.
@@ -661,10 +662,10 @@ in a container, the postinst does not use `systemctl`.
 
 Install the daemon on the target host with these steps:
 
-1. Add the apt source and install the package:
+1. Install the apt source and the package. Each upgrade of the package writes the apt source again:
 
    ```bash
-   echo 'deb [trusted=yes] https://npstash.github.io/apt stable main' | sudo tee /etc/apt/sources.list.d/npstash.list
+   sudo curl -fsSL -o /etc/apt/sources.list.d/npstash.sources https://npstash.github.io/apt/npstash.sources
    sudo apt update
    sudo apt install maya-hostops
    ```

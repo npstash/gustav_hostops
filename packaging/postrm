@@ -1,5 +1,6 @@
 #!/bin/sh
-# postrm of maya-hostops: delete the venv; at purge also delete the state folder.
+# postrm of maya-hostops: delete the venv; at purge also delete the state folder, and the apt source
+# after the last npstash package.
 # The configuration in /etc/maya-hostops stays.
 set -e
 
@@ -15,6 +16,10 @@ case "$1" in
         if [ "$1" = purge ]; then
             # The image tar files of containers.run (StateDirectory of the service unit).
             rm -rf /var/lib/maya-hostops
+            # The apt source stays while another npstash package is installed.
+            if ! ls /usr/share/*/npstash.sources >/dev/null 2>&1; then
+                rm -f /etc/apt/sources.list.d/npstash.sources
+            fi
         fi
         if [ -d /run/systemd/system ]; then
             systemctl daemon-reload || true

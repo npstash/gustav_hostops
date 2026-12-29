@@ -6,10 +6,10 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | 594d9fc671b6 |
-| Version of maya-hostops | 0.0.4 |
+| Commit | 042cf9d6706c |
+| Version of maya-hostops | 0.0.5 |
 | Version of maya-hostops-client | 0.0.3 |
-| Date of the test run | 2026-12-28 |
+| Date of the test run | 2026-12-29 |
 
 ## 2. Results
 

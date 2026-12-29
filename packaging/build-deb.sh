@@ -20,7 +20,7 @@ stage="$dir/.local_assets/deb/${PACKAGE}_${version}_all"
 rm -rf "$stage"
 opt="$stage/opt/$PACKAGE"
 doc="$stage/usr/share/doc/$PACKAGE"
-install -d -m 0755 "$stage/DEBIAN" "$opt/src" "$doc" \
+install -d -m 0755 "$stage/DEBIAN" "$opt/src" "$doc" "$stage/usr/share/$PACKAGE" \
     "$stage/usr/lib/systemd/system" "$stage/usr/lib/tmpfiles.d"
 
 # The daemon: main.py and the package maya_hostops. The client package is not part of the daemon.
@@ -36,6 +36,7 @@ install -m 0644 "$dir/systemd/maya-hostops.service" "$dir/systemd/maya-hostops.s
     "$stage/usr/lib/systemd/system/"
 install -m 0644 "$dir/systemd/maya-hostops.tmpfiles.conf" "$stage/usr/lib/tmpfiles.d/$PACKAGE.conf"
 install -m 0644 "$dir/LICENSE" "$doc/copyright"
+install -m 0644 "$dir/packaging/npstash.sources" "$stage/usr/share/$PACKAGE/npstash.sources"
 
 for script in postinst prerm postrm; do
     install -m 0755 "$dir/packaging/$script" "$stage/DEBIAN/$script"

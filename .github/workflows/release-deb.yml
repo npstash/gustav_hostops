@@ -75,6 +75,7 @@ jobs:
           PYTHONPATH=/opt/maya-hostops/src /opt/maya-hostops/.venv/bin/python -c 'import maya_hostops'
           PYTHONPATH=/opt/maya-hostops/src /opt/maya-hostops/.venv/bin/python -c 'import maya_hostops.daemon'
           /opt/maya-hostops/.venv/bin/python /opt/maya-hostops/src/main.py --help
+          cmp /usr/share/maya-hostops/npstash.sources /etc/apt/sources.list.d/npstash.sources
           # Without a configuration the units stay disabled.
           test ! -e /etc/systemd/system/sockets.target.wants/maya-hostops.socket
           test -z "$(find /opt/maya-hostops -path /opt/maya-hostops/.venv -prune -o -perm /022 -print)"
@@ -86,6 +87,7 @@ jobs:
           apt-get purge -y maya-hostops
           test ! -e /opt/maya-hostops
           test ! -e /usr/lib/systemd/system/maya-hostops.service
+          test ! -e /etc/apt/sources.list.d/npstash.sources
 
   release:
     needs: install-test

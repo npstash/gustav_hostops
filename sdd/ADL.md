@@ -73,3 +73,5 @@
 - 20261228-05 Opus-5.6/Nestor 594d9fc671b6 Add the method host.reboot with its own grant
 - 20261228-06 Opus-5.6 594d9fc671b6 host.reboot starts a transient timer of 5 s, so that the caller gets the response before the reboot
 - 20261228-07 Nestor 594d9fc671b6 Serve each service that has a grants file on the host; hostops has the name maya_hostops and is independent of the gustav services
+- 20261229-01 Opus-5.6/Nestor 042cf9d6706c The postinst writes the shared apt source /etc/apt/sources.list.d/npstash.sources with the public key of the repository at each installation and upgrade
+- 20261229-02 Opus-5.6/Nestor 042cf9d6706c The purge of the last npstash package deletes the apt source; a removal keeps it

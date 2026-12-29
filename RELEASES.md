@@ -1,5 +1,11 @@
 # Releases
 
+## maya-hostops 0.0.5 — 2026-12-29 — 042cf9d6706c
+
+### Functional changes
+- The package installs the signed apt source `/etc/apt/sources.list.d/npstash.sources` with the public key of the repository. No manual change of the apt sources is necessary. Delete the old file `/etc/apt/sources.list.d/npstash.list`.
+- A purge of the last npstash package deletes the apt source.
+
 ## maya-hostops 0.0.4 — 2026-12-28 — 594d9fc671b6
 
 ### Functional changes

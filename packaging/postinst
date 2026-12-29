@@ -1,5 +1,5 @@
 #!/bin/sh
-# postinst of maya-hostops: make the venv and /run/maya, then start the units if the configuration exists.
+# postinst of maya-hostops: make the venv, the apt source and /run/maya, then start the units if the configuration exists.
 set -e
 
 ROOT=/opt/maya-hostops
@@ -27,6 +27,9 @@ if ! "$VENV/bin/python" -m pip install --no-input --disable-pip-version-check -r
     echo "maya-hostops: the installation needs network access to GitHub and PyPI. Correct the cause, then run: dpkg --configure maya-hostops" >&2
     exit 1
 fi
+
+# The apt source of the npstash packages. Each npstash package writes the same file.
+install -D -m 0644 /usr/share/maya-hostops/npstash.sources /etc/apt/sources.list.d/npstash.sources
 
 systemd-tmpfiles --create /usr/lib/tmpfiles.d/maya-hostops.conf
 

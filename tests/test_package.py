@@ -59,6 +59,7 @@ def expected_files() -> set[str]:
         "/usr/lib/systemd/system/maya-hostops.socket",
         "/usr/lib/tmpfiles.d/maya-hostops.conf",
         f"/usr/share/doc/{PACKAGE}/copyright",
+        f"/usr/share/{PACKAGE}/npstash.sources",
     }
 
 
@@ -105,6 +106,8 @@ def test_maintainer_scripts(scripts: Path) -> None:
                  "systemctl restart $UNITS"):
         assert line in postinst, line
     assert "CONFIG=/etc/maya-hostops/hostops.yaml" in postinst
+    install = "install -D -m 0644 /usr/share/maya-hostops/npstash.sources /etc/apt/sources.list.d/npstash.sources"
+    assert postinst.index("pip install") < postinst.index(install) < postinst.index("if [ ! -d /run/systemd/system ]")
     # The steps without a configuration name each key and no other document; the script never writes a deploy root.
     steps = postinst[postinst.index("Do these steps:"):]
     assert "The keys deploy_root and image_accounts are required" in steps and "example" not in postinst
@@ -121,5 +124,7 @@ def test_maintainer_scripts(scripts: Path) -> None:
     assert 'rm -rf "$ROOT/.venv"' in postrm and "rm -rf /var/lib/maya-hostops" in postrm
     assert 'if [ "$1" = purge ]; then' in postrm
     commands = [line for line in postrm.splitlines() if not line.lstrip().startswith("#")]
-    assert not [line for line in commands if "/etc" in line]                  # purge keeps the configuration
+    # purge keeps the configuration. It deletes only the apt source, after the last npstash package.
+    assert [line.strip() for line in commands if "/etc" in line] == ["rm -f /etc/apt/sources.list.d/npstash.sources"]
+    assert "if ! ls /usr/share/*/npstash.sources >/dev/null 2>&1; then" in postrm
     assert "userdel" not in postrm and "groupdel" not in postrm
